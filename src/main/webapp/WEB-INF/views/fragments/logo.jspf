@@ -1,0 +1,5 @@
+<svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true">
+      <defs><linearGradient id="sphere" x2="1" y2="1"><stop stop-color="#a18cff"/><stop offset="1" stop-color="#4824df"/></linearGradient></defs>
+      <circle cx="18" cy="18" r="14" fill="url(#sphere)"/>
+      <g transform="rotate(-32 18 18)" fill="none"><ellipse cx="18" cy="18" rx="19" ry="6.6" stroke="#633cf2" stroke-width="2"/><path d="M4 22 Q18 28 32 22" stroke="white" stroke-width="2.4"/></g>
+    </svg>

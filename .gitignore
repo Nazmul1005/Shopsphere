@@ -1,0 +1,13 @@
+target/
+.tools/
+.env
+.idea/
+.vscode/
+*.iml
+.classpath
+.project
+.settings/
+.DS_Store
+
+__pycache__/
+*.py[cod]

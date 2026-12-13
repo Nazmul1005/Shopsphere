@@ -1,0 +1,1 @@
+<img class="thumb" src="${pageContext.request.contextPath}/assets/images/<c:choose><c:when test='${not empty product.photoKey}'>products/<c:out value='${product.photoKey}'/>.webp</c:when><c:otherwise>bag.svg</c:otherwise></c:choose>" loading="lazy" alt="">
