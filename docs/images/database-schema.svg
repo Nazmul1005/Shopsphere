@@ -1,0 +1,137 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="762" viewBox="0 0 1000 762" role="img" aria-labelledby="title desc">
+  <title id="title">ShopSphere database schema</title>
+  <desc id="desc">Users have addresses, orders and product reviews. Categories group products. Order items and reviews reference products. Checkout copies the coupon code to the order. Selected columns are shown.</desc>
+  <defs>
+    <linearGradient id="sky" x2="1" y2=".6">
+      <stop stop-color="#e3ebff"/><stop offset=".53" stop-color="#f6f3ff"/><stop offset="1" stop-color="#e4f4ff"/>
+    </linearGradient>
+    <style>
+      text { font-family: 'Segoe UI', Arial, sans-serif; fill: #252343; font-size: 18px }
+      .mono { font-family: Menlo, Consolas, monospace; font-size: 18px }
+      .title { font-size: 21px; font-weight: bold; fill: white }
+      .key { font-size: 15px; font-weight: bold; fill: #5736bd; text-anchor: end }
+      .link { fill: none; stroke: #625d8c; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round }
+    </style>
+  </defs>
+  <rect width="1000" height="762" rx="24" fill="url(#sky)"/>
+  <!-- The fork marks the referencing table. -->
+  <g class="link">
+    <path d="M365 108H298m0 -10 15 10 -15 10M352 98v20"/>
+    <path d="M635 108H702m0 -10 -15 10 15 10M648 98v20"/>
+    <path d="M500 200V262m-10 0 10 -15 10 15M490 213h20"/>
+    <path d="M837 262V200m-10 0 10 15 10 -15M827 249h20"/>
+    <path d="M500 490V534m-10 0 10 -15 10 15M490 503h20"/>
+    <path d="M702 330H681Q669 330 669 342V652Q669 664 657 664H635m0 -10 15 10 -15 10M689 320v20"/>
+    <path d="M837 534V490m-10 0 10 15 10 -15M827 521h20"/>
+    <path stroke-dasharray="6 6" d="M298 384H365"/>
+  </g>
+  <g transform="translate(28 28)">
+    <rect width="270" height="172" rx="14" fill="white" stroke="#cbd0e7"/>
+    <path fill="#5535bf" d="M0 46V14Q0 0 14 0H256Q270 0 270 14V46Z"/>
+    <path d="M18 14h19v18H18zM18 20h19M25 20v12" fill="none" stroke="white" stroke-width="1.8" stroke-linejoin="round"/>
+    <text x="48" y="30" class="mono title">addresses</text>
+    <text x="18" y="74" class="mono">id</text>
+    <text x="252" y="74" class="key">PK</text>
+    <text x="18" y="102" class="mono">user_id</text>
+    <text x="252" y="102" class="key">FK</text>
+    <text x="18" y="130" class="mono">recipient</text>
+    <text x="18" y="158" class="mono">city</text>
+  </g>
+  <g transform="translate(365 28)">
+    <rect width="270" height="172" rx="14" fill="white" stroke="#cbd0e7"/>
+    <path fill="#5535bf" d="M0 46V14Q0 0 14 0H256Q270 0 270 14V46Z"/>
+    <path d="M18 14h19v18H18zM18 20h19M25 20v12" fill="none" stroke="white" stroke-width="1.8" stroke-linejoin="round"/>
+    <text x="48" y="30" class="mono title">users</text>
+    <text x="18" y="74" class="mono">id</text>
+    <text x="252" y="74" class="key">PK</text>
+    <text x="18" y="102" class="mono">email</text>
+    <text x="18" y="130" class="mono">role</text>
+    <text x="18" y="158" class="mono">active</text>
+  </g>
+  <g transform="translate(702 28)">
+    <rect width="270" height="172" rx="14" fill="white" stroke="#cbd0e7"/>
+    <path fill="#5535bf" d="M0 46V14Q0 0 14 0H256Q270 0 270 14V46Z"/>
+    <path d="M18 14h19v18H18zM18 20h19M25 20v12" fill="none" stroke="white" stroke-width="1.8" stroke-linejoin="round"/>
+    <text x="48" y="30" class="mono title">product_reviews</text>
+    <text x="18" y="74" class="mono">product_id</text>
+    <text x="252" y="74" class="key">PK / FK</text>
+    <text x="18" y="102" class="mono">user_id</text>
+    <text x="252" y="102" class="key">PK / FK</text>
+    <text x="18" y="130" class="mono">rating</text>
+    <text x="18" y="158" class="mono">body</text>
+  </g>
+  <g transform="translate(28 304)">
+    <rect width="270" height="144" rx="14" fill="white" stroke="#cbd0e7"/>
+    <path fill="#175d9a" d="M0 46V14Q0 0 14 0H256Q270 0 270 14V46Z"/>
+    <path d="M18 14h19v18H18zM18 20h19M25 20v12" fill="none" stroke="white" stroke-width="1.8" stroke-linejoin="round"/>
+    <text x="48" y="30" class="mono title">coupons</text>
+    <text x="18" y="74" class="mono">code</text>
+    <text x="252" y="74" class="key">PK</text>
+    <text x="18" y="102" class="mono">percent_off</text>
+    <text x="18" y="130" class="mono">active</text>
+  </g>
+  <g transform="translate(365 262)">
+    <rect width="270" height="228" rx="14" fill="white" stroke="#cbd0e7"/>
+    <path fill="#175d9a" d="M0 46V14Q0 0 14 0H256Q270 0 270 14V46Z"/>
+    <path d="M18 14h19v18H18zM18 20h19M25 20v12" fill="none" stroke="white" stroke-width="1.8" stroke-linejoin="round"/>
+    <text x="48" y="30" class="mono title">orders</text>
+    <text x="18" y="74" class="mono">id</text>
+    <text x="252" y="74" class="key">PK</text>
+    <text x="18" y="102" class="mono">user_id</text>
+    <text x="252" y="102" class="key">FK</text>
+    <text x="18" y="130" class="mono">coupon_code</text>
+    <text x="18" y="158" class="mono">discount</text>
+    <text x="18" y="186" class="mono">currency</text>
+    <text x="18" y="214" class="mono">total</text>
+  </g>
+  <g transform="translate(702 262)">
+    <rect width="270" height="228" rx="14" fill="white" stroke="#cbd0e7"/>
+    <path fill="#08756e" d="M0 46V14Q0 0 14 0H256Q270 0 270 14V46Z"/>
+    <path d="M18 14h19v18H18zM18 20h19M25 20v12" fill="none" stroke="white" stroke-width="1.8" stroke-linejoin="round"/>
+    <text x="48" y="30" class="mono title">products</text>
+    <text x="18" y="74" class="mono">id</text>
+    <text x="252" y="74" class="key">PK</text>
+    <text x="18" y="102" class="mono">category_id</text>
+    <text x="252" y="102" class="key">FK</text>
+    <text x="18" y="130" class="mono">name</text>
+    <text x="18" y="158" class="mono">price</text>
+    <text x="18" y="186" class="mono">stock</text>
+    <text x="18" y="214" class="mono">active</text>
+  </g>
+  <g transform="translate(365 534)">
+    <rect width="270" height="200" rx="14" fill="white" stroke="#cbd0e7"/>
+    <path fill="#175d9a" d="M0 46V14Q0 0 14 0H256Q270 0 270 14V46Z"/>
+    <path d="M18 14h19v18H18zM18 20h19M25 20v12" fill="none" stroke="white" stroke-width="1.8" stroke-linejoin="round"/>
+    <text x="48" y="30" class="mono title">order_items</text>
+    <text x="18" y="74" class="mono">id</text>
+    <text x="252" y="74" class="key">PK</text>
+    <text x="18" y="102" class="mono">order_id</text>
+    <text x="252" y="102" class="key">FK</text>
+    <text x="18" y="130" class="mono">product_id</text>
+    <text x="252" y="130" class="key">FK</text>
+    <text x="18" y="158" class="mono">unit_price</text>
+    <text x="18" y="186" class="mono">quantity</text>
+  </g>
+  <g transform="translate(702 534)">
+    <rect width="270" height="172" rx="14" fill="white" stroke="#cbd0e7"/>
+    <path fill="#08756e" d="M0 46V14Q0 0 14 0H256Q270 0 270 14V46Z"/>
+    <path d="M18 14h19v18H18zM18 20h19M25 20v12" fill="none" stroke="white" stroke-width="1.8" stroke-linejoin="round"/>
+    <text x="48" y="30" class="mono title">categories</text>
+    <text x="18" y="74" class="mono">id</text>
+    <text x="252" y="74" class="key">PK</text>
+    <text x="18" y="102" class="mono">name</text>
+    <text x="18" y="130" class="mono">slug</text>
+    <text x="18" y="158" class="mono">version</text>
+  </g>
+  <g transform="translate(42 536)">
+    <text y="14" font-weight="bold">Reading the diagram</text>
+    <g class="link">
+      <path d="M0 49H62m0 -9 -14 9 14 9M12 40v18"/>
+      <path d="M0 83H62" stroke-dasharray="6 6"/>
+    </g>
+    <text x="79" y="55">One to many</text>
+    <text x="79" y="89">Copied code</text>
+    <text x="31" y="123" class="key">PK</text><text x="79" y="123">Primary key</text>
+    <text x="31" y="157" class="key">FK</text><text x="79" y="157">Foreign key</text>
+  </g>
+</svg>

@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="674" viewBox="0 0 1000 674" role="img" aria-labelledby="title desc">
+  <title id="title">ShopSphere project structure</title>
+  <desc id="desc">The Maven project contains Java packages, JSP templates and static files under src/main, tests under src/test, and separate database and scripts directories.</desc>
+  <defs>
+    <linearGradient id="sky" x2="1" y2=".6">
+      <stop stop-color="#e3ebff"/><stop offset=".53" stop-color="#f6f3ff"/><stop offset="1" stop-color="#e4f4ff"/>
+    </linearGradient>
+    <style>
+      text { font-family: 'Segoe UI', Arial, sans-serif; fill: #252343; font-size: 18px }
+      .mono { font-family: Menlo, Consolas, monospace; font-size: 18px }
+      .folder { font-weight: bold }
+      .title { font-size: 21px; font-weight: bold; fill: white }
+      .muted { fill: #4c5072 }
+    </style>
+  </defs>
+  <rect width="1000" height="674" rx="24" fill="url(#sky)"/>
+  <rect x="18" y="18" width="964" height="638" rx="14" fill="white"/>
+  <path fill="#30255f" d="M18 74V32Q18 18 32 18H968Q982 18 982 32V74Z"/>
+  <g stroke="white" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M53 35v12c0 9 15 1 15 10M53 48v9"/>
+    <circle cx="53" cy="35" r="3.5" fill="#30255f"/><circle cx="53" cy="57" r="3.5" fill="#30255f"/><circle cx="68" cy="57" r="3.5" fill="#30255f"/>
+  </g>
+  <text x="88" y="54" class="mono title">ShopSphere/</text>
+  <text x="536" y="53" class="title">Contents</text>
+  <path d="M510 74V656" stroke="#e4e3f3"/>
+  <g stroke="#bab9d4" stroke-width="2" fill="none">
+    <path d="M60 74V624H80M60 96H80M60 129H80M60 162H80M60 195H80M60 459H80M60 591H80"/>
+    <path d="M100 205V426H120M100 228H120M100 261H120M100 294H120M100 327H120M100 360H120M100 393H120"/>
+    <path d="M100 469V558H120M100 492H120M100 525H120"/>
+  </g>
+  <path transform="translate(100 96)" fill="#08756e" d="M-11 -6Q-11 -9 -8 -9H-3L0 -6H8Q11 -6 11 -3V6Q11 9 8 9H-8Q-11 9 -11 6Z"/>
+  <text x="121" y="102" class="mono folder">database/</text>
+  <text x="536" y="102" class="muted">Schema, migrations and sample catalog</text>
+  <path transform="translate(100 129)" fill="#08756e" d="M-11 -6Q-11 -9 -8 -9H-3L0 -6H8Q11 -6 11 -3V6Q11 9 8 9H-8Q-11 9 -11 6Z"/>
+  <text x="121" y="135" class="mono folder">docs/images/</text>
+  <text x="536" y="135" class="muted">README diagrams and screenshots</text>
+  <path transform="translate(100 162)" fill="#08756e" d="M-11 -6Q-11 -9 -8 -9H-3L0 -6H8Q11 -6 11 -3V6Q11 9 8 9H-8Q-11 9 -11 6Z"/>
+  <text x="121" y="168" class="mono folder">scripts/</text>
+  <text x="536" y="168" class="muted">Local servers, smoke tests and admin setup</text>
+  <path transform="translate(100 195)" fill="#5535bf" d="M-11 -6Q-11 -9 -8 -9H-3L0 -6H8Q11 -6 11 -3V6Q11 9 8 9H-8Q-11 9 -11 6Z"/>
+  <text x="121" y="201" class="mono folder">src/main/java/com/shopsphere/</text>
+  <text x="536" y="201" class="muted">Java application</text>
+  <path transform="translate(140 228)" fill="#5535bf" d="M-11 -6Q-11 -9 -8 -9H-3L0 -6H8Q11 -6 11 -3V6Q11 9 8 9H-8Q-11 9 -11 6Z"/>
+  <text x="161" y="234" class="mono">controller/</text>
+  <text x="536" y="234" class="muted">Servlets for customer and admin requests</text>
+  <path transform="translate(140 261)" fill="#5535bf" d="M-11 -6Q-11 -9 -8 -9H-3L0 -6H8Q11 -6 11 -3V6Q11 9 8 9H-8Q-11 9 -11 6Z"/>
+  <text x="161" y="267" class="mono">service/</text>
+  <text x="536" y="267" class="muted">Business rules and checkout transactions</text>
+  <path transform="translate(140 294)" fill="#5535bf" d="M-11 -6Q-11 -9 -8 -9H-3L0 -6H8Q11 -6 11 -3V6Q11 9 8 9H-8Q-11 9 -11 6Z"/>
+  <text x="161" y="300" class="mono">dao/</text>
+  <text x="536" y="300" class="muted">SQL queries and updates through JDBC</text>
+  <path transform="translate(140 327)" fill="#5535bf" d="M-11 -6Q-11 -9 -8 -9H-3L0 -6H8Q11 -6 11 -3V6Q11 9 8 9H-8Q-11 9 -11 6Z"/>
+  <text x="161" y="333" class="mono">model/</text>
+  <text x="536" y="333" class="muted">Products, orders and other data types</text>
+  <path transform="translate(140 360)" fill="#5535bf" d="M-11 -6Q-11 -9 -8 -9H-3L0 -6H8Q11 -6 11 -3V6Q11 9 8 9H-8Q-11 9 -11 6Z"/>
+  <text x="161" y="366" class="mono">filter/</text>
+  <text x="536" y="366" class="muted">Request checks and access control</text>
+  <path transform="translate(140 393)" fill="#5535bf" d="M-11 -6Q-11 -9 -8 -9H-3L0 -6H8Q11 -6 11 -3V6Q11 9 8 9H-8Q-11 9 -11 6Z"/>
+  <text x="161" y="399" class="mono">security/</text>
+  <text x="536" y="399" class="muted">Sessions, CSRF tokens and login limits</text>
+  <path transform="translate(140 426)" fill="#5535bf" d="M-11 -6Q-11 -9 -8 -9H-3L0 -6H8Q11 -6 11 -3V6Q11 9 8 9H-8Q-11 9 -11 6Z"/>
+  <text x="161" y="432" class="mono">config/</text>
+  <text x="536" y="432" class="muted">Database connections</text>
+  <path transform="translate(100 459)" fill="#175d9a" d="M-11 -6Q-11 -9 -8 -9H-3L0 -6H8Q11 -6 11 -3V6Q11 9 8 9H-8Q-11 9 -11 6Z"/>
+  <text x="121" y="465" class="mono folder">src/main/webapp/</text>
+  <text x="536" y="465" class="muted">Web application</text>
+  <path transform="translate(140 492)" fill="#175d9a" d="M-11 -6Q-11 -9 -8 -9H-3L0 -6H8Q11 -6 11 -3V6Q11 9 8 9H-8Q-11 9 -11 6Z"/>
+  <text x="161" y="498" class="mono">WEB-INF/views/</text>
+  <text x="536" y="498" class="muted">Storefront and admin JSP pages</text>
+  <path transform="translate(140 525)" fill="#175d9a" d="M-11 -6Q-11 -9 -8 -9H-3L0 -6H8Q11 -6 11 -3V6Q11 9 8 9H-8Q-11 9 -11 6Z"/>
+  <text x="161" y="531" class="mono">WEB-INF/tags/</text>
+  <text x="536" y="531" class="muted">Shared price formatting in taka</text>
+  <path transform="translate(140 558)" fill="#175d9a" d="M-11 -6Q-11 -9 -8 -9H-3L0 -6H8Q11 -6 11 -3V6Q11 9 8 9H-8Q-11 9 -11 6Z"/>
+  <text x="161" y="564" class="mono">assets/</text>
+  <text x="536" y="564" class="muted">Styles, JavaScript and product images</text>
+  <path transform="translate(100 591)" fill="#08756e" d="M-11 -6Q-11 -9 -8 -9H-3L0 -6H8Q11 -6 11 -3V6Q11 9 8 9H-8Q-11 9 -11 6Z"/>
+  <text x="121" y="597" class="mono folder">src/test/java/</text>
+  <text x="536" y="597" class="muted">Unit and MySQL integration tests</text>
+  <path transform="translate(100 624)" fill="none" stroke="#08756e" stroke-width="2" d="M-7 -10H2L8 -4V10H-7ZM2 -10V-4H8M-4 1H5M-4 5H3"/>
+  <text x="121" y="630" class="mono folder">pom.xml</text>
+  <text x="536" y="630" class="muted">Maven dependencies and WAR build</text>
+</svg>

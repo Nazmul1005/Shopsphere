@@ -2,6 +2,8 @@
 
 <p align="center">
   <a href="#run-locally"><strong>Run locally</strong></a> ·
+  <a href="#database-schema">Database schema</a> ·
+  <a href="#project-structure">Project structure</a> ·
   <a href="#verify">Tests</a> ·
   <a href="#deploy">Deployment</a> ·
   <a href="#project-guide">Project guide</a> ·
@@ -62,6 +64,50 @@ The runner is a local development helper; its isolated database bootstrap uses a
 
 </details>
 
+## Database schema
+
+Follow `users` → `orders` → `order_items` to see what a customer bought. Each item keeps the product name and price at checkout, so later catalog edits leave receipts unchanged.
+
+[![ShopSphere’s eight MySQL tables with selected columns, seven foreign keys and the copied coupon code](docs/images/database-schema.svg)](docs/images/database-schema.svg)
+
+[Full SQL schema](database/schema.sql) · [Sample data](database/seed.sql) · [Migrations](database/migrations) · [Database setup](database/README.md)
+
+<details>
+<summary><strong>Table relationships in text</strong></summary>
+
+| Parent key | Referenced by | What it connects |
+| --- | --- | --- |
+| `users.id` | `addresses.user_id` | A customer’s saved addresses |
+| `users.id` | `orders.user_id` | A customer’s order history |
+| `orders.id` | `order_items.order_id` | The items on a receipt |
+| `products.id` | `order_items.product_id` | Each item’s catalog entry |
+| `categories.id` | `products.category_id` | Products in a category |
+| `users.id` | `product_reviews.user_id` | The buyer who wrote a review |
+| `products.id` | `product_reviews.product_id` | The product being reviewed |
+
+The primary key on `product_reviews` combines `product_id` and `user_id`, allowing one review per buyer per product. The dashed line shows how checkout copies `coupons.code` into `orders.coupon_code`. The order keeps the discount even if an administrator disables the coupon.
+
+</details>
+
+## Project structure
+
+ShopSphere packages the storefront and admin dashboard in one Maven WAR. To trace a checkout, start with [CheckoutServlet](src/main/java/com/shopsphere/controller/CheckoutServlet.java). It passes the order to [OrderService](src/main/java/com/shopsphere/service/OrderService.java), which uses [ProductDAO](src/main/java/com/shopsphere/dao/ProductDAO.java) and [OrderDAO](src/main/java/com/shopsphere/dao/OrderDAO.java) to update stock and save the order in one transaction.
+
+[![ShopSphere directory tree showing Java packages, JSP views, assets, tests, database scripts and the Maven build](docs/images/project-structure.svg)](docs/images/project-structure.svg)
+
+<details>
+<summary><strong>Browse the source by task</strong></summary>
+
+| Task | Start here |
+| --- | --- |
+| Handle a request | [Servlets](src/main/java/com/shopsphere/controller) · [Filters](src/main/java/com/shopsphere/filter) · [Filter order](src/main/webapp/WEB-INF/web.xml) |
+| Change business rules | [Services](src/main/java/com/shopsphere/service) · [Models](src/main/java/com/shopsphere/model) · [Session security](src/main/java/com/shopsphere/security) |
+| Work with MySQL | [Connection setup](src/main/java/com/shopsphere/config) · [Queries](src/main/java/com/shopsphere/dao) · [Database scripts](database) |
+| Edit a page | [Storefront](src/main/webapp/WEB-INF/views) · [Admin](src/main/webapp/WEB-INF/views/admin) · [Shared tags](src/main/webapp/WEB-INF/tags) · [Styles and images](src/main/webapp/assets) |
+| Build and test | [Maven](pom.xml) · [Java tests](src/test/java) · [Development and HTTP checks](scripts) |
+
+</details>
+
 ## Verify
 
 Stop the development server before running the full suite. The runner starts isolated MySQL and Tomcat instances and stops both when it finishes.
@@ -115,29 +161,6 @@ The welcome page omits featured products when MySQL is unavailable. Catalog requ
 Read the [security review](SECURITY.md) before deployment. It lists tested controls, production requirements and remaining risks. Automated checks cannot replace an independent security review.
 
 ## Project guide
-
-ShopSphere packages the storefront and dashboard in one Maven WAR. Jakarta Servlets handle requests, JSP and JSTL render pages, and the service layer uses JDBC to read and write MySQL data.
-
-<details>
-<summary><strong>Source tree</strong></summary>
-
-```text
-database/                 Initial schema, additive migrations, seed data, setup notes
-scripts/dev.py            Isolated development server and verification
-src/main/java/com/shopsphere/
-  config/                 Environment-based JDBC connection setup
-  model/                  Data objects with BigDecimal prices
-  dao/                    Prepared SQL statements and resource cleanup
-  service/                Catalog, identity, BCrypt, cart, transactional orders
-  controller/             Catalog, auth, cart, checkout, orders, account, admin routes
-  filter/                 Ordered encoding, request limits, headers, CSRF, login, and role checks
-  security/               Session authentication, CSRF, checkout reviews, sign-in throttling
-src/main/webapp/WEB-INF/   Private JSP templates and servlet configuration
-src/main/webapp/assets/   Styles, JavaScript and product images
-src/test/java/            Service and real-database integration tests
-```
-
-</details>
 
 <details>
 <summary><strong>Authentication behavior</strong></summary>
