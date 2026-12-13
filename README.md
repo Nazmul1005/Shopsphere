@@ -10,9 +10,18 @@
 
 **ShopSphere** is a Java e-commerce app. Shoppers can browse as guests, sign in with their cart intact and track an order through delivery. Store managers can follow the same order from the dashboard, check stock and handle cancellations.
 
-| Storefront | Admin dashboard |
+| Customer storefront | Admin dashboard |
 | :---: | :---: |
-| [![ShopSphere home page featuring wireless headphones](docs/images/storefront.jpg)](docs/images/storefront.jpg) | [![Dashboard with order counts by status and a low-stock alert](docs/images/dashboard.jpg)](docs/images/dashboard.jpg) |
+| [![Minimalist storefront with a featured product, price and carousel controls](docs/images/storefront.jpg)](docs/images/storefront.jpg) | [![Aurora dashboard with an order status chart, inventory levels and a low-stock alert](docs/images/dashboard.jpg)](docs/images/dashboard.jpg) |
+
+<details>
+<summary><strong>View both panels on mobile</strong></summary>
+
+| Customer storefront | Admin dashboard |
+| :---: | :---: |
+| [![Mobile storefront showing the featured headphones and product links](docs/images/storefront-mobile.jpg)](docs/images/storefront-mobile.jpg) | [![Mobile admin dashboard with compact navigation, store totals and order status breakdown](docs/images/dashboard-mobile.jpg)](docs/images/dashboard-mobile.jpg) |
+
+</details>
 
 The sample catalog includes [nine products across three categories](database/catalog.md). Checkout saves orders and updates stock in one transaction. Totals cover items only, with no online payments, shipping fees or tax calculations.
 
