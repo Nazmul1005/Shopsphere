@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="320" viewBox="0 0 1200 320" role="img" aria-labelledby="title desc">
+  <title id="title">ShopSphere</title>
+  <desc id="desc">Storefront and admin dashboard. A shopping bag and a check mark orbit ShopSphere’s violet planet.</desc>
+  <defs>
+    <linearGradient id="sky" x2="1" y2=".3">
+      <stop stop-color="#d5e3ff"/><stop offset=".46" stop-color="#f3f1ff"/><stop offset=".81" stop-color="#e8ceff"/><stop offset="1" stop-color="#bdeffd"/>
+    </linearGradient>
+    <radialGradient id="planet" cx=".27" cy=".18" r=".88">
+      <stop stop-color="#e3d4ff"/><stop offset=".32" stop-color="#a484ff"/><stop offset=".69" stop-color="#6944f0"/><stop offset=".91" stop-color="#4324bd"/><stop offset="1" stop-color="#967cff"/>
+    </radialGradient>
+    <linearGradient id="glass" x2=".45" y2="1">
+      <stop stop-color="white"/><stop offset="1" stop-color="#f6f7ff" stop-opacity=".66"/>
+    </linearGradient>
+    <linearGradient id="ring" x2="1" y2="0">
+      <stop stop-color="#8561ef"/><stop offset=".28" stop-color="white"/><stop offset=".7" stop-color="white"/><stop offset="1" stop-color="#7043e6"/>
+    </linearGradient>
+    <filter id="shadow" x="-60%" y="-60%" width="220%" height="240%">
+      <feDropShadow dx="0" dy="13" stdDeviation="13" flood-color="#3c1a9c" flood-opacity=".22"/>
+    </filter>
+    <path id="star" d="M0-19Q2-2 18 0Q2 2 0 19Q-2 2-18 0Q-2-2 0-19"/>
+    <rect id="tile" x="-38" y="-38" width="76" height="76" rx="23" fill="url(#glass)" stroke="white" stroke-width="2" filter="url(#shadow)"/>
+    <clipPath id="frame"><rect width="1200" height="320" rx="32"/></clipPath>
+  </defs>
+  <g clip-path="url(#frame)">
+    <rect width="1200" height="320" fill="url(#sky)"/>
+    <g transform="translate(905 160) rotate(-24)" fill="none" stroke="white">
+      <ellipse rx="385" ry="146" opacity=".55"/>
+      <ellipse rx="306" ry="111" opacity=".88"/>
+      <ellipse rx="180" ry="53" stroke="#7856ed" stroke-width="9"/>
+      <circle r="107" fill="url(#planet)" stroke-opacity=".45" filter="url(#shadow)"/>
+      <path d="M-180 0a180 53 0 0 0 360 0" stroke="url(#ring)" stroke-width="10"/>
+    </g>
+    <g stroke-linecap="round" stroke-linejoin="round" stroke-width="4" fill="none">
+      <g transform="translate(700 117) rotate(-12)">
+        <use href="#tile"/>
+        <path d="M-15-9H15L18 17Q18 20 14 20H-14Q-18 20-18 17ZM-8-3V-13a8 8 0 0 1 16 0V-3" stroke="#5836ce"/>
+      </g>
+      <g transform="translate(1100 212) rotate(12)">
+        <use href="#tile"/>
+        <circle r="21" fill="#5836ce"/><path d="M-10 0l7 7L10-7" stroke="white"/>
+      </g>
+    </g>
+    <use href="#star" transform="translate(776 56) scale(.7)" fill="#fff"/>
+    <use href="#star" transform="translate(1043 273) scale(.57)" fill="#6741df"/>
+    <use href="#star" transform="translate(1142 49)" fill="#fff"/>
+    <circle cx="714" cy="285" r="9" fill="url(#planet)"/>
+    <g font-family="'Avenir Next', 'Segoe UI', Arial, sans-serif">
+      <text x="72" y="157" font-size="96" font-weight="800" letter-spacing="-5" fill="#1b193b">Shop<tspan fill="#5836ce">Sphere</tspan></text>
+      <text x="78" y="214" font-size="32" font-weight="500" letter-spacing="-.6" fill="#454064">Storefront &amp; admin dashboard</text>
+    </g>
+  </g>
+</svg>
