@@ -50,12 +50,21 @@ CREATE TABLE addresses (
  CONSTRAINT fk_addresses_user FOREIGN KEY (user_id) REFERENCES users(id),
  INDEX idx_addresses_user (user_id)
 ) ENGINE=InnoDB;
+CREATE TABLE coupons (
+ code VARCHAR(32) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY,
+ percent_off TINYINT UNSIGNED NOT NULL,
+ active BOOLEAN NOT NULL DEFAULT TRUE,
+ CONSTRAINT ck_coupon_percent CHECK (percent_off BETWEEN 1 AND 100)
+) ENGINE=InnoDB;
 CREATE TABLE orders (
  id BIGINT PRIMARY KEY AUTO_INCREMENT,
  user_id BIGINT NOT NULL,
  checkout_token CHAR(43) CHARACTER SET ascii COLLATE ascii_bin NULL,
  status VARCHAR(20) NOT NULL DEFAULT 'PENDING',
- currency CHAR(3) NOT NULL DEFAULT 'USD',
+ payment_method VARCHAR(10) CHARACTER SET ascii COLLATE ascii_bin NULL,
+ coupon_code VARCHAR(32) CHARACTER SET ascii COLLATE ascii_bin NULL,
+ discount DECIMAL(14,2) NOT NULL DEFAULT 0.00,
+ currency CHAR(3) NOT NULL DEFAULT 'BDT',
  total DECIMAL(14,2) NOT NULL,
  shipping_recipient VARCHAR(100) NOT NULL,
  shipping_phone VARCHAR(30) NOT NULL,
@@ -69,6 +78,8 @@ CREATE TABLE orders (
  CONSTRAINT uq_orders_checkout UNIQUE (user_id, checkout_token),
  CONSTRAINT fk_orders_user FOREIGN KEY (user_id) REFERENCES users(id),
  CONSTRAINT ck_orders_status CHECK (status IN ('PENDING','PROCESSING','SHIPPED','DELIVERED','CANCELLED')),
+ CONSTRAINT ck_orders_payment_method CHECK (payment_method IN ('COD','BKASH','NAGAD')),
+ CONSTRAINT ck_orders_discount CHECK (discount >= 0 AND (coupon_code IS NOT NULL OR discount = 0)),
  CONSTRAINT ck_orders_total CHECK (total >= 0),
  INDEX idx_orders_user_created (user_id, created_at),
  INDEX idx_orders_status_created (status, created_at)
@@ -86,4 +97,17 @@ CREATE TABLE order_items (
  CONSTRAINT ck_order_items_quantity CHECK (quantity > 0),
  CONSTRAINT uq_order_items_product UNIQUE (order_id, product_id),
  INDEX idx_order_items_product (product_id)
+) ENGINE=InnoDB;
+CREATE TABLE product_reviews (
+ product_id BIGINT NOT NULL,
+ user_id BIGINT NOT NULL,
+ rating TINYINT NOT NULL,
+ body VARCHAR(1000) NOT NULL,
+ updated_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+ PRIMARY KEY (product_id, user_id),
+ CONSTRAINT fk_reviews_product FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE,
+ CONSTRAINT fk_reviews_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+ CONSTRAINT ck_reviews_rating CHECK (rating BETWEEN 1 AND 5),
+ CONSTRAINT ck_reviews_body CHECK (CHAR_LENGTH(TRIM(body)) > 0),
+ INDEX idx_reviews_recent (product_id, updated_at, user_id)
 ) ENGINE=InnoDB;

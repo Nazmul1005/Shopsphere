@@ -1,0 +1,4 @@
+<c:if test="${not empty details.order.couponCode}">
+  <div class="summary-line"><span>Subtotal</span><span><shop:money value="${details.order.subtotal}" currency="${details.order.currency}"/></span></div>
+  <div class="summary-line"><span>Discount &middot; <c:out value="${details.order.couponCode}"/></span><strong>&minus;<shop:money value="${details.order.discount}" currency="${details.order.currency}"/></strong></div>
+</c:if>

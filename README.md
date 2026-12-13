@@ -8,7 +8,7 @@
   <a href="SECURITY.md">Security</a>
 </p>
 
-**ShopSphere** is a Java e-commerce app. Shoppers can browse as guests, sign in with their cart intact and track an order through delivery. Store managers can follow the same order from the dashboard, check stock and handle cancellations.
+**ShopSphere** is a Java e-commerce app. Shoppers can browse as guests, sign in with their cart intact and track an order through delivery. Anyone can read product ratings and reviews before buying. After delivery, a buyer can use the order receipt or product page to post or edit one review per product. Public reviews show a verified buyer label without account details. Store managers can follow the same order from the dashboard, check stock and handle cancellations.
 
 | Customer storefront | Admin dashboard |
 | :---: | :---: |
@@ -23,7 +23,7 @@
 
 </details>
 
-The sample catalog includes [nine products across three categories](database/catalog.md). Checkout saves orders and updates stock in one transaction. Totals cover items only, with no online payments, shipping fees or tax calculations.
+The sample catalog includes [18 products across three categories](database/catalog.md). Checkout saves orders and updates stock in one transaction. Totals cover items only, with no online payments, shipping fees or tax calculations.
 
 ## Run locally
 
@@ -56,7 +56,7 @@ The runner uses `mvn` on your path or falls back to `.tools/apache-maven-3.9.11/
 
 The runner downloads checksum-verified Tomcat 10.1.63, starts an isolated MySQL instance on loopback port 3307, creates development and test databases, builds the WAR, runs Java/MySQL integration tests and HTTP smoke checks, then starts the development storefront on loopback port 8080. HTTP checks use shopsphere_test and a separate Tomcat base; the storefront uses shopsphere_local. Product data and sessions from the development storefront are not used by automated checks. Ctrl+C stops both servers. It does not change system services. Both ports must be available.
 
-Generated tools, logs, data, and a random development database password stay in gitignored `.tools/`. Credentials are saved in a file with owner-only permissions. Preserve this folder to keep local data. The runner chooses matching MySQL binaries and checks the data directory against its last successful server version before startup; set `SHOPSPHERE_MYSQL_HOME` to an installation’s root directory if you have multiple MySQL versions installed. The runner applies schema/seed scripts only to empty databases, applies missing additive checkout-token and administrator edit-version migrations to existing databases, and stops on partial schemas. The integration test database is reserved for automated tests and must retain the original sample data.
+Generated tools, logs, data, and a random development database password stay in gitignored `.tools/`. Credentials are saved in a file with owner-only permissions. Preserve this folder to keep local data. The runner chooses matching MySQL binaries and checks the data directory against its last successful server version before startup; set `SHOPSPHERE_MYSQL_HOME` to an installation’s root directory if you have multiple MySQL versions installed. The runner applies schema/seed scripts only to empty databases, applies missing checkout, administrator, product photo and payment method migrations to existing databases, and stops on partial schemas. The integration test database is reserved for automated tests and must retain the original sample data.
 
 The runner is a local development helper; its isolated database bootstrap uses a local administrator account. Production should use a separately provisioned database, a restricted application account, TLS, connection pooling, and managed credentials.
 
@@ -72,9 +72,9 @@ python3 scripts/dev.py check
 
 | Suite | Coverage |
 | --- | --- |
-| Java | 72 tests, including 34 MySQL integration tests |
-| Storefront HTTP | 15 catalog, 59 authentication, 46 cart and 55 checkout and order scenarios |
-| Administration HTTP | 83 scenarios for inventory, products, categories, customers and orders |
+| Java | 73 tests, including 34 MySQL integration tests |
+| Storefront HTTP | 16 catalog, 59 authentication, 46 cart and 66 checkout and order scenarios |
+| Administration HTTP | 116 scenarios for inventory, products, categories, customers, coupons and orders |
 | Database outages | 6 scenarios for unavailable data and error handling |
 
 <details>
@@ -166,7 +166,9 @@ The cart survives login session rotation. Logout invalidates the session and cle
 <details>
 <summary><strong>Checkout and orders</strong></summary>
 
-Add products, open the cart, and choose Continue to checkout. Guests return to checkout after signing in. Enter a shipping address and review the server-generated USD total. The optional saved-address checkbox stores the address only after successful placement and prefills the next checkout. Order totals include items only: no online payment, shipping charge, or tax calculation is implemented.
+Add products, open the cart, and choose Continue to checkout. Guests return to checkout after signing in. Enter a shipping address, review the total in Bangladeshi taka (BDT) and select Cash on Delivery (default), bKash or Nagad. The store arranges mobile transfers manually after checkout. The selected method appears in order history, receipts and admin orders. It does not confirm payment. The optional saved-address checkbox stores the address only after successful placement and prefills the next checkout. Order totals include items only: no online payment, shipping charge, or tax calculation is implemented.
+
+Create percentage codes under **Admin → Coupons**. Customers can apply or remove one code on the checkout page before placing an order. Codes are case-insensitive and reusable until disabled. The store calculates the discount on the item subtotal and rounds once to the nearest poisha. The saved receipt and admin order show the code, savings and final total.
 
 A checkout review lasts 30 minutes and belongs to its account and cart revision. CSRF protection also applies to submission. Changing cart quantities after review, or a product price/availability change, returns a conflict that requires a fresh review. Client-supplied prices, totals, status, currency, and user IDs cannot control an order.
 
@@ -181,7 +183,7 @@ For an existing database, follow the upgrade notes in database/README.md before 
 <details>
 <summary><strong>Administrator management</strong></summary>
 
-Open `/shopsphere/admin` for administrator sign-in, or choose Admin sign-in on the customer login page. The dashboard links to products, inventory, customers and orders. Each order status opens its filtered list. Inventory totals group active products by available units. The Customers page links to the orders for each account. The dashboard also shows the USD value of delivered orders. This metric describes delivered order value; no payment collection is implemented.
+Open `/shopsphere/admin` for administrator sign-in, or choose Admin sign-in on the customer login page. The dashboard links to products, inventory, customers and orders. Each order status opens its filtered list. Inventory totals group active products by available units. The Customers page links to the orders for each account. The dashboard also shows the value of delivered orders in taka, including earlier dollar orders converted at the fixed catalog rate of ৳122 per US dollar. This metric describes delivered order value; no payment collection is implemented.
 
 Products can be created, edited, archived, and reactivated. Archiving hides a product from the storefront while retaining its order references. Metadata edits never change stock. Inventory adjustments use positive or negative deltas and an expected product version, so a stale form cannot overwrite a sale or another edit. Product versions also advance during checkout and cancellation. The initial stock field applies only to newly created products.
 

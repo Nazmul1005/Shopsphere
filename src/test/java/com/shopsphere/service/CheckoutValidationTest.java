@@ -8,6 +8,14 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class CheckoutValidationTest {
+    @Test void couponsNormalizeAndRoundOnceOnTheSubtotal() {
+        var coupon=new Coupon(" save-10 ",10,true);
+        assertEquals("SAVE-10",coupon.code());
+        assertEquals(new BigDecimal("1.01"),coupon.discount(new BigDecimal("10.05")));
+        assertThrows(IllegalArgumentException.class,()->new Coupon("BAD CODE",10,true));
+        assertThrows(IllegalArgumentException.class,()->new Coupon("SAVE",101,true));
+        assertThrows(IllegalArgumentException.class,()->new Coupon("SAVE",0,true));
+    }
     private ShippingDetails shipping(String name,String phone,String country) {
         return new ShippingDetails(name,phone," 123 Main Street "," Apt 2 "," Dhaka "," Dhaka "," 1205 ",country);
     }
@@ -45,10 +53,10 @@ class CheckoutValidationTest {
     @Test void invalidExpiredAndForeignReviewsFailBeforeAnyDatabaseWrite() {
         var service=new OrderService();var cart=new Cart();cart.put(1,1);
         var review=CheckoutReview.create(1,cart.getRevision(),List.of(new CheckoutLine(1,"Product",new BigDecimal("1.00"),1)));
-        var expired=new CheckoutReview(review.token(),1,review.cartRevision(),Instant.now().minusSeconds(1801),review.items());
-        assertThrows(OrderService.CheckoutConflict.class,()->service.place(2,cart,review,shipping("Customer","1234567890","US"),false));
-        assertThrows(OrderService.CheckoutConflict.class,()->service.place(1,cart,expired,shipping("Customer","1234567890","US"),false));
-        assertThrows(OrderService.CheckoutConflict.class,()->service.place(1,cart,null,shipping("Customer","1234567890","US"),false));
+        var expired=new CheckoutReview(review.token(),1,review.cartRevision(),Instant.now().minusSeconds(1801),review.items(),null);
+        assertThrows(OrderService.CheckoutConflict.class,()->service.place(2,cart,review,shipping("Customer","1234567890","US"),false,PaymentMethod.COD));
+        assertThrows(OrderService.CheckoutConflict.class,()->service.place(1,cart,expired,shipping("Customer","1234567890","US"),false,PaymentMethod.COD));
+        assertThrows(OrderService.CheckoutConflict.class,()->service.place(1,cart,null,shipping("Customer","1234567890","US"),false,PaymentMethod.COD));
         assertEquals(1,cart.getTotalQuantity());
     }
 }

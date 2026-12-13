@@ -73,15 +73,17 @@ def smoke_tests():
     status, home = http('/')
     assert status == 200 and 'Explore the collection' in home, 'Welcome page failed'
     status, catalog = http('/products')
-    assert status == 200 and catalog.count('class="product-card"') == 6 and '9 products' in catalog, 'Catalog failed'
+    assert status == 200 and catalog.count('class="product-card"') == 6 and '18 products' in catalog, 'Catalog failed'
     status, page2 = http('/products?page=2')
-    assert status == 200 and page2.count('class="product-card"') == 3, 'Pagination failed'
+    assert status == 200 and page2.count('class="product-card"') == 6 and 'Page 2 of 3' in page2, 'Pagination failed'
+    status, accessories = http('/products?category=3&page=2')
+    assert status == 200 and '12 products' in accessories and 'Slim Leather Card Holder' in accessories, 'Accessories failed'
     status, search = http('/products?q=coffee')
     assert status == 200 and search.count('class="product-card"') == 1 and 'Ceramic Coffee Mug' in search, 'Search failed'
     status, category = http('/products?category=2')
     assert status == 200 and category.count('class="product-card"') == 3, 'Category filter failed'
     status, detail = http('/product?id=4')
-    assert status == 200 and 'Ceramic Coffee Mug' in detail and '18.00' in detail, 'Detail failed'
+    assert status == 200 and 'Ceramic Coffee Mug' in detail and '৳2,196.00' in detail and 'BDT' in detail, 'Detail failed'
     assert http('/product?id=99999999')[0] == 404, 'Missing product failed'
     assert http('/product')[0] == 400, 'Missing ID failed'
     assert http('/products?page=-1')[0] == 400, 'Invalid page failed'
@@ -95,7 +97,7 @@ def smoke_tests():
     assert http('/assets/css/style.css')[0] == 200, 'CSS failed'
     missing_status, missing_page = http('/unexpected-route')
     assert missing_status == 404 and 'We couldn&rsquo;t find that page.' in missing_page, 'Friendly not-found page failed'
-    print('PASS: 15 HTTP checks (catalog, filters, details, validation, escaping, protected views, CSS)', flush=True)
+    print('PASS: 16 HTTP checks (catalog, filters, details, validation, escaping, protected views, CSS)', flush=True)
 
 
 def main():
@@ -180,11 +182,12 @@ def main():
         for name in ['shopsphere_local', 'shopsphere_test']:
             sql(f'CREATE DATABASE IF NOT EXISTS {name} CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;')
             sql(f"GRANT SELECT, INSERT, UPDATE, DELETE ON {name}.* TO 'shopsphere_local'@'127.0.0.1';")
-            count = int(sql('SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE()', name).stdout.strip())
-            if count == 0:
+            tables = set(sql('SHOW TABLES', name).stdout.splitlines())
+            core = {'users', 'categories', 'products', 'addresses', 'orders', 'order_items'}
+            if not tables:
                 sql((ROOT / 'database/schema.sql').read_text(), name)
                 sql((ROOT / 'database/seed.sql').read_text(), name)
-            elif count != 6:
+            elif not core <= tables <= core | {'product_reviews', 'coupons'}:
                 raise RuntimeError(f'{name} has a partial or unexpected schema; inspect it before continuing')
             columns = int(sql("SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='orders' AND column_name='checkout_token'", name).stdout.strip())
             if columns == 0:
@@ -199,6 +202,18 @@ def main():
             photos = sql("SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='products' AND column_name='photo_key'", name)
             if int(photos.stdout.strip()) == 0:
                 sql((ROOT / 'database/migrations/005_product_photos.sql').read_text(), name)
+            payment = sql("SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='orders' AND column_name='payment_method'", name)
+            if int(payment.stdout.strip()) == 0:
+                sql((ROOT / 'database/migrations/006_payment_method.sql').read_text(), name)
+            if tables and 'product_reviews' not in tables:
+                sql((ROOT / 'database/migrations/007_product_reviews.sql').read_text(), name)
+            if tables and 'coupons' not in tables:
+                sql((ROOT / 'database/migrations/008_coupons.sql').read_text(), name)
+            if tables:
+                sql((ROOT / 'database/migrations/009_sample_accessories.sql').read_text(), name)
+                currency = sql("SELECT column_default FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='orders' AND column_name='currency'", name).stdout.strip()
+                if currency == 'USD':
+                    sql((ROOT / 'database/migrations/010_taka.sql').read_text(), name)
         env = os.environ.copy()
         env['SHOPSPHERE_DB_USER'] = 'shopsphere_local'
         env['SHOPSPHERE_DB_PASSWORD'] = password

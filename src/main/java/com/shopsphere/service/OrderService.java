@@ -12,6 +12,7 @@ import java.util.*;
 public class OrderService {
     private static final BigDecimal MAX_TOTAL = new BigDecimal("999999999999.99");
     private static final int PAGE_SIZE = 10;
+    private final CouponDAO coupons=new CouponDAO();
     private final OrderDAO orders;
     private final ProductDAO products;
     private final AddressDAO addresses;
@@ -48,8 +49,16 @@ public class OrderService {
         }
     }
 
-    public Placement place(long userId,Cart cart,CheckoutReview review,ShippingDetails rawShipping,boolean saveAddress) throws SQLException {
+    public Coupon applyCoupon(String input) throws SQLException {
+        String code=Coupon.normalize(input);
+        try(var c=connections.open()) {
+            return coupons.active(c,code,false).orElseThrow(()->new IllegalArgumentException("This coupon is invalid or inactive."));
+        }
+    }
+
+    public Placement place(long userId,Cart cart,CheckoutReview review,ShippingDetails rawShipping,boolean saveAddress,PaymentMethod payment) throws SQLException {
         validateReview(userId,review);
+        if(payment==null) throw new IllegalArgumentException("Choose a payment method.");
         ShippingDetails shipping=rawShipping.validated();
         synchronized(cart) {
             try(var c=connections.open()) {
@@ -79,11 +88,14 @@ public class OrderService {
                     }
                     if(total.compareTo(review.getSubtotal())!=0 || total.compareTo(MAX_TOTAL)>0)
                         throw new CheckoutConflict("This cart total cannot be placed. Review your items and try again.");
+                    var coupon=review.coupon();
+                    if(coupon!=null && coupons.active(c,coupon.code(),true).filter(coupon::equals).isEmpty())
+                        throw new IllegalArgumentException("This coupon is no longer available. Remove it before placing your order.");
                     for(var line:purchased) {
                         if(!products.decrementStock(c,line.productId(),line.quantity()))
                             throw new CheckoutConflict("Stock changed. Review your cart before trying again.");
                     }
-                    long orderId=orders.insert(c,userId,review.token(),total,shipping);
+                    long orderId=orders.insert(c,userId,review,shipping,payment);
                     orders.insertItems(c,orderId,purchased);
                     if(saveAddress) addresses.save(c,userId,shipping);
                     c.commit();

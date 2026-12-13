@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1300 310" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="spectrum">
+      <stop stop-color="#f4e5ff"/>
+      <stop offset=".32" stop-color="#c0a1ff"/>
+      <stop offset=".55" stop-color="#979aff"/>
+      <stop offset=".78" stop-color="#64ddfa"/>
+      <stop offset="1" stop-color="#7afad1"/>
+    </linearGradient>
+    <filter id="soft" x="-20%" y="-100%" width="140%" height="300%"><feGaussianBlur stdDeviation="35"/></filter>
+    <filter id="edge" x="-20%" y="-100%" width="140%" height="300%"><feGaussianBlur stdDeviation="9"/></filter>
+  </defs>
+  <g fill="none" stroke="url(#spectrum)">
+    <path filter="url(#soft)" opacity=".54" stroke-width="145" d="M-60 52C270 -148 420 245 800 55S1150 120 1380 15"/>
+    <path filter="url(#edge)" opacity=".26" stroke-width="32" d="M30 -72C330 202 490 146 777 46S1190 126 1370 -67"/>
+    <path filter="url(#soft)" opacity=".7" stroke-width="66" d="M470 -77C765 250 1060 -94 1370 134"/>
+  </g>
+</svg>

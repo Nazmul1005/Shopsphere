@@ -37,6 +37,29 @@ public class AdminService {
     private void requireAdmin(Connection c,long actor,boolean lock) throws SQLException {
         if(actor<=0 || !dao.isAdministrator(c,actor,lock))throw new Forbidden("Administrator access is no longer available.");
     }
+    public List<Coupon> coupons(long actor) throws SQLException {
+        return read(actor,new CouponDAO()::list);
+    }
+    public void createCoupon(long actor,String code,long percent) throws SQLException {
+        String normalized=Coupon.normalize(code);
+        if(percent<1 || percent>100) throw new IllegalArgumentException("Enter a discount between 1 and 100 percent.");
+        write(actor,c->{
+            try {
+                return dao.update(c,"INSERT INTO coupons(code,percent_off) VALUES (?,?)",normalized,percent);
+            } catch(SQLException e) {
+                if(e.getErrorCode()==1062) throw new Conflict("This coupon code already exists.");
+                throw e;
+            }
+        });
+    }
+    public void setCouponActive(long actor,String code,boolean active) throws SQLException {
+        String normalized=Coupon.normalize(code);
+        write(actor,c->{
+            if(dao.update(c,"UPDATE coupons SET active=? WHERE code=? AND active<>?",active,normalized,active)!=1)
+                throw new StaleEdit();
+            return null;
+        });
+    }
     public DashboardView dashboard(long actor) throws SQLException {
         return read(actor,c->new DashboardView(dao.dashboard(c),dao.orders(c,"","ALL",null,1,5).items(),dao.products(c,"","active",true,1).items()));
     }

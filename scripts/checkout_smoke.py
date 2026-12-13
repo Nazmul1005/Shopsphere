@@ -64,7 +64,7 @@ def run_checkout_smoke(sql):
     def quote(client):
         status, _, body = client.request('/checkout')
         assert status == 200, 'Checkout page failed'
-        return body, {'csrfToken': token(body), 'checkoutToken': review_token(body), **shipping}
+        return body, {'csrfToken': token(body), 'checkoutToken': review_token(body), 'paymentMethod': 'COD', **shipping}
 
     def count_orders(user_id):
         return int(db('SELECT COUNT(*) FROM orders WHERE user_id=' + str(user_id)))
@@ -86,10 +86,15 @@ def run_checkout_smoke(sql):
         check('Your first order starts with a good find.' in other.request('/orders')[2], 'Empty history failed')
         add(client, second, 1)
         body, form = quote(client)
-        check('$29.00' in body and 'Checkout &lt;script&gt;' in body and '<script>alert(1)</script>' not in body, 'Checkout totals or escaping failed')
+        check('৳29.00' in body and 'Checkout &lt;script&gt;' in body and '<script>alert(1)</script>' not in body, 'Checkout totals or escaping failed')
         check(review_token(quote(client)[0]) == form['checkoutToken'], 'Unchanged checkout did not reuse its submission token')
         check(client.request('/checkout', {k: v for k, v in form.items() if k != 'csrfToken'})[0] == 403, 'Checkout accepted missing CSRF')
         check(client.request('/checkout', dict(form, checkoutToken='x' * 43))[0] == 409, 'Unknown checkout token accepted')
+        check('value="COD" checked' in body and 'bKash' in body and 'Nagad' in body, 'Checkout payment options missing')
+        for invalid_form in [dict(form, paymentMethod='OTHER'), {k: v for k, v in form.items() if k != 'paymentMethod'}]:
+            status, _, invalid = client.request('/checkout', invalid_form)
+            check(status == 400 and 'Choose a payment method.' in invalid, 'Invalid payment method accepted')
+        form['paymentMethod'] = 'BKASH'
         other_csrf = token(other.request('/account')[2])
         check(other.request('/checkout', dict(form, csrfToken=other_csrf))[0] == 409, 'Another account used a checkout review')
         for field, value in [('recipient', ''), ('phone', 'abc1234567'), ('line1', ''), ('city', 'x' * 101), ('postalCode', ''), ('countryCode', 'ZZ'), ('line2', 'Line' + chr(10) + 'break')]:
@@ -97,6 +102,7 @@ def run_checkout_smoke(sql):
             check(status == 400 and 'role="alert"' in invalid, 'Invalid shipping accepted: ' + field)
         status, _, invalid = client.request('/checkout', dict(form, phone='invalid'))
         check(status == 400 and '&lt;img' in invalid and '<img src=x' not in invalid, 'Shipping form output was not escaped')
+        check('value="BKASH" checked' in invalid, 'Payment selection lost on validation error')
         check(count_orders(user_id) == 0 and db('SELECT stock FROM products WHERE id=' + str(first)) == '12', 'Invalid checkout changed data')
         tampered = dict(form, userId=str(other_id), total='0.01', unitPrice='0.01', currency='EUR', status='DELIVERED')
         status, headers, _ = client.request('/checkout', tampered)
@@ -105,10 +111,11 @@ def run_checkout_smoke(sql):
         order_id = int(location.split('id=')[1].split('&')[0])
         relative = location.removeprefix('/shopsphere')
         status, _, receipt = client.request(relative)
-        check(status == 200 and 'Your order is placed.' in receipt and '$29.00' in receipt and 'Pending' in receipt, 'Receipt failed')
+        check(status == 200 and 'Your order is placed.' in receipt and '৳29.00' in receipt and 'Pending' in receipt, 'Receipt failed')
         check('Checkout &lt;script&gt;' in receipt and '&lt;img' in receipt and '<script>' not in receipt and '<img src=x' not in receipt, 'Receipt output escaping failed')
+        check('bKash' in receipt and 'bKash' in client.request('/orders')[2], 'bKash missing from receipt or history')
         stored = db("SELECT CONCAT(user_id,':',status,':',currency,':',total) FROM orders WHERE id=" + str(order_id))
-        check(stored == f'{user_id}:PENDING:USD:29.00', 'Client changed order owner/status/currency/total')
+        check(stored == f'{user_id}:PENDING:BDT:29.00', 'Client changed order owner/status/currency/total')
         check(db('SELECT stock FROM products WHERE id=' + str(first)) == '10' and db('SELECT stock FROM products WHERE id=' + str(second)) == '4', 'Inventory was not decremented once')
         check('Your cart is waiting for a good find.' in client.request('/cart')[2], 'Successful checkout retained cart')
         check(db('SELECT COUNT(*) FROM order_items WHERE order_id=' + str(order_id)) == '2', 'Order items missing')
@@ -130,7 +137,7 @@ def run_checkout_smoke(sql):
         check(status == 409 and 'changed' in conflict and 'Review latest cart' in conflict, 'Changed price was accepted silently')
         check(count_orders(user_id) == 1 and db('SELECT stock FROM products WHERE id=' + str(first)) == '10', 'Price conflict changed inventory/orders')
         body, stale_stock = quote(client)
-        check('$9.50' in body and stale_stock['checkoutToken'] != stale_price['checkoutToken'], 'New price review failed')
+        check('৳9.50' in body and stale_stock['checkoutToken'] != stale_price['checkoutToken'], 'New price review failed')
         db('UPDATE products SET stock=0 WHERE id=' + str(first))
         status, _, conflict = client.request('/checkout', stale_stock)
         check(status == 409 and 'Stock changed' in conflict and count_orders(user_id) == 1, 'Stock conflict was accepted')
@@ -143,16 +150,25 @@ def run_checkout_smoke(sql):
         status, _, conflict = client.request('/checkout', stale_cart)
         check(status == 409 and 'Your cart changed' in conflict and count_orders(user_id) == 1, 'Stale cart review was accepted')
         _, fresh = quote(client)
+        fresh['paymentMethod'] = 'NAGAD'
         fresh.pop('saveAddress', None)
         status, headers, _ = client.request('/checkout', fresh)
         check(status == 303 and count_orders(user_id) == 2 and db('SELECT stock FROM products WHERE id=' + str(first)) == '8', 'Reviewed order did not complete')
+        check('Nagad' in client.request(headers['Location'].removeprefix('/shopsphere'))[2], 'Nagad missing from receipt')
         check(db('SELECT COUNT(*) FROM addresses WHERE user_id=' + str(user_id)) == '1', 'Unchecked save-address option was ignored')
         db("UPDATE products SET name='Changed product',price=99.00,active=FALSE WHERE id=" + str(first))
         db("UPDATE addresses SET line1='Changed address' WHERE user_id=" + str(user_id))
         receipt = client.request('/order?id=' + str(order_id))[2]
-        check('Checkout &lt;script&gt;' in receipt and 'Original street' in receipt and '$29.00' in receipt and 'Changed product' not in receipt, 'Order snapshots were lost')
+        check('Checkout &lt;script&gt;' in receipt and 'Original street' in receipt and '৳29.00' in receipt and 'Changed product' not in receipt, 'Order snapshots were lost')
         db("UPDATE orders SET status='SHIPPED' WHERE id=" + str(order_id))
         check('Shipped' in client.request('/order?id=' + str(order_id))[2], 'Status tracking did not refresh')
+        db("UPDATE orders SET currency='USD' WHERE id=" + str(order_id))
+        legacy = client.request('/order?id=' + str(order_id))[2]
+        check(all(amount in legacy for amount in ['৳1,037.00', '৳2,074.00', '৳1,464.00', '৳3,538.00']), 'Old receipt amounts did not convert to taka')
+        for path in ['/orders', '/account']:
+            history = client.request(path)[2]
+            check('৳3,538.00' in history and '$29.00' not in history, 'Old order total missing in taka on ' + path)
+        check(db("SELECT CONCAT(currency,':',total) FROM orders WHERE id=" + str(order_id)) == 'USD:29.00', 'Viewing history changed the recorded amount')
         history_product = product('History fixture', '1.00', 20)
         for _ in range(9):
             add(client, history_product, 1)
@@ -161,6 +177,7 @@ def run_checkout_smoke(sql):
             assert client.request('/checkout', purchase)[0] == 303
         page1 = client.request('/orders')[2]
         page2 = client.request('/orders?page=2')[2]
+        check('Cash on Delivery' in page1 and 'Nagad' in page1 and 'bKash' in page2, 'Order history lost payment methods')
         check(count_orders(user_id) == 11 and page1.count('class="order-list-row"') == 10 and 'Page 1 of 2' in page1, 'First history page failed')
         check(page2.count('class="order-list-row"') == 1 and 'Page 2 of 2' in page2, 'Second history page failed')
         check(client.request('/orders?page=999')[0] == 200 and 'Page 2 of 2' in client.request('/orders?page=999')[2], 'History page clamping failed')

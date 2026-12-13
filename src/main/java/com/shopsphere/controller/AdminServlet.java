@@ -13,7 +13,7 @@ import java.util.*;
 @WebServlet(urlPatterns={"/admin","/admin/*"})
 public class AdminServlet extends HttpServlet {
     private final AdminService service=new AdminService();
-    private static final Set<String> ACTIONS=Set.of("/product/create","/product/update","/product/archive","/inventory/adjust","/category/create","/category/update","/category/delete","/customer/active","/order/status");
+    private static final Set<String> ACTIONS=Set.of("/coupons/create","/coupons/active","/product/create","/product/update","/product/archive","/inventory/adjust","/category/create","/category/update","/category/delete","/customer/active","/order/status");
     private String route(HttpServletRequest request){String path=request.getPathInfo();return path==null||path.equals("/")?"/":path;}
     private long actor(HttpServletRequest request){return ((User)request.getAttribute("currentUser")).id();}
     @Override protected void doGet(HttpServletRequest request,HttpServletResponse response) throws ServletException,IOException {
@@ -25,6 +25,7 @@ public class AdminServlet extends HttpServlet {
                 case "/"->{var dashboard=service.dashboard(actor);request.setAttribute("metrics",dashboard.metrics());request.setAttribute("recentOrders",dashboard.recentOrders());request.setAttribute("lowStockProducts",dashboard.lowStock());render(request,response,"index",200);}
                 case "/products","/inventory"->{String q=value(request,"q"),visibility=defaultValue(request,"visibility","all");boolean low="1".equals(request.getParameter("low"));var page=service.products(actor,q,visibility,low,page(request));pagination(request,page);request.setAttribute("query",q);request.setAttribute("visibility",visibility);request.setAttribute("lowOnly",low);render(request,response,route.equals("/products")?"products":"inventory",200);}
                 case "/product/new","/product/edit"->{boolean editing=route.endsWith("edit");var editor=service.productEditor(actor,editing?id(request):null);request.setAttribute("categories",editor.categories());request.setAttribute("editing",editing);request.setAttribute("recordId",editing?editor.product().id():0L);request.setAttribute("form",productForm(editor.product()));render(request,response,"product-form",200);}
+                case "/coupons"->{request.setAttribute("coupons",service.coupons(actor));render(request,response,"coupons",200);}
                 case "/categories"->{request.setAttribute("categories",service.categories(actor));render(request,response,"categories",200);}
                 case "/category/new","/category/edit"->{boolean editing=route.endsWith("edit");var category=editing?service.category(actor,id(request)):null;request.setAttribute("editing",editing);request.setAttribute("recordId",editing?category.id():0L);request.setAttribute("form",category==null?Map.of("name","","slug","","version","0"):Map.of("name",category.name(),"slug",category.slug(),"id",Long.toString(category.id()),"version",Long.toString(category.version())));render(request,response,"category-form",200);}
                 case "/customers"->{String q=value(request,"q");pagination(request,service.customers(actor,q,page(request)));request.setAttribute("query",q);render(request,response,"customers",200);}
@@ -51,6 +52,8 @@ public class AdminServlet extends HttpServlet {
         try {
             long actor=actor(request);String message,destination;
             switch(route){
+                case "/coupons/create"->{service.createCoupon(actor,value(request,"code"),number(request,"percent"));message="Coupon created.";destination="/coupons";}
+                case "/coupons/active"->{service.setCouponActive(actor,value(request,"code"),booleanValue(request,"active"));message="Coupon updated.";destination="/coupons";}
                 case "/product/create"->{service.createProduct(actor,productInput(request));message="Product created.";destination="/products";}
                 case "/product/update"->{service.updateProduct(actor,id(request),version(request),productInput(request));message="Product updated.";destination="/products";}
                 case "/product/archive"->{service.archiveProduct(actor,id(request),version(request));message="Product archived.";destination="/products";}
@@ -91,10 +94,10 @@ public class AdminServlet extends HttpServlet {
     private long version(HttpServletRequest request){long version=number(request,"version");if(version<0)throw new IllegalArgumentException("Reload a valid edit form.");return version;}
     private long number(HttpServletRequest request,String name){try{return Long.parseLong(value(request,name));}catch(NumberFormatException e){throw new IllegalArgumentException("Enter a valid whole number for "+name+".");}}
     private int page(HttpServletRequest request){String value=defaultValue(request,"page","1");try{return Integer.parseInt(value);}catch(NumberFormatException e){throw new IllegalArgumentException("Choose a valid page.");}}
-    private boolean booleanValue(HttpServletRequest request,String name){String value=value(request,name);if(!value.equals("0")&&!value.equals("1"))throw new IllegalArgumentException("Choose a valid account state.");return value.equals("1");}
+    private boolean booleanValue(HttpServletRequest request,String name){String value=value(request,name);if(!value.equals("0")&&!value.equals("1"))throw new IllegalArgumentException("Choose a valid state.");return value.equals("1");}
     private String value(HttpServletRequest request,String name){String value=request.getParameter(name);return value==null?"":value;}
     private String defaultValue(HttpServletRequest request,String name,String fallback){String value=request.getParameter(name);return value==null?fallback:value;}
-    private String back(String route,HttpServletRequest request){if(route.startsWith("/order")&&safeId(request)>0)return "/order?id="+safeId(request);if(route.startsWith("/product"))return "/products";if(route.startsWith("/categor"))return "/categories";if(route.startsWith("/customer"))return "/customers";if(route.startsWith("/inventory"))return "/inventory";if(route.startsWith("/order"))return "/orders";return "/";}
+    private String back(String route,HttpServletRequest request){if(route.startsWith("/coupons"))return "/coupons";if(route.startsWith("/order")&&safeId(request)>0)return "/order?id="+safeId(request);if(route.startsWith("/product"))return "/products";if(route.startsWith("/categor"))return "/categories";if(route.startsWith("/customer"))return "/customers";if(route.startsWith("/inventory"))return "/inventory";if(route.startsWith("/order"))return "/orders";return "/";}
     private void render(HttpServletRequest request,HttpServletResponse response,String view,int status) throws ServletException,IOException {response.setStatus(status);request.getRequestDispatcher("/WEB-INF/views/admin/"+view+".jsp").forward(request,response);}
     private void error(HttpServletRequest request,HttpServletResponse response,int status,String message,String back) throws ServletException,IOException {request.setAttribute("adminError",message);request.setAttribute("backPath",back);render(request,response,"error",status);}
     private void unavailable(HttpServletRequest request,HttpServletResponse response,SQLException e) throws ServletException,IOException {getServletContext().log("Administrator database operation failed",e);response.setHeader("Retry-After","60");error(request,response,503,"Management services are temporarily unavailable. Please try again shortly.","/");}

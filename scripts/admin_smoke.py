@@ -62,13 +62,27 @@ def run_admin_smoke(sql):
     def stock(product_id):
         return int(db('SELECT stock FROM products WHERE id=' + str(product_id)))
 
-    def buy(client, product_id, quantity):
+    def buy(client, product_id, quantity, coupon=False):
         csrf = token(client.request('/product?id=' + str(product_id))[2])
         assert client.request('/cart/add', {'csrfToken': csrf, 'productId': product_id, 'quantity': quantity})[0] == 303
         status, _, body = client.request('/checkout')
         assert status == 200
         shipping = {'recipient': 'Test buyer', 'phone': '1234567890', 'line1': 'Test street', 'line2': '', 'city': 'City', 'region': '', 'postalCode': '1000', 'countryCode': 'US'}
-        status, headers, _ = client.request('/checkout', {'csrfToken': token(body), 'checkoutToken': review_token(body), **shipping})
+        order = {'csrfToken': token(body), 'checkoutToken': review_token(body), 'paymentMethod': 'BKASH', **shipping}
+        if coupon:
+            apply = dict(order, couponCode=marker, couponAction='apply')
+            check(client.request('/checkout', dict(apply, couponCode=marker + 'x'))[0] == 400, 'Unknown coupon accepted')
+            status, _, preview = client.request('/checkout', apply)
+            check(status == 200 and 'id="checkout-total">৳11.25' in preview and 'Test street' in preview, 'Discount preview failed')
+            check(client.request('/checkout', order)[0] == 409, 'Stale checkout accepted')
+            order.update(appliedCoupon=marker.upper(), discount='12.50', total='0.00')
+            status, _, removed = client.request('/checkout', dict(order, couponAction='remove'))
+            check(status == 200 and 'id="checkout-total">৳12.50' in removed, 'Coupon removal failed')
+            assert client.request('/checkout', apply)[0] == 200
+            action('/coupons/active', {'code': marker, 'active': '0'})
+            check(client.request('/checkout', order)[0] == 400 and stock(product_id) == 8, 'Disabled coupon accepted')
+            action('/coupons/active', {'code': marker, 'active': '1'})
+        status, headers, _ = client.request('/checkout', order)
         assert status == 303
         return int(headers['Location'].split('id=')[1].split('&')[0])
 
@@ -76,7 +90,7 @@ def run_admin_smoke(sql):
         admin, admin_id, admin_email = customer('Admin fixture')
         buyer, buyer_id, buyer_email = customer('Buyer <script>alert(1)</script>')
         guest = Client()
-        paths = ['/admin', '/admin/products', '/admin/inventory', '/admin/categories', '/admin/customers', '/admin/orders', '/admin/product/new', '/admin/category/new']
+        paths = ['/admin', '/admin/coupons', '/admin/products', '/admin/inventory', '/admin/categories', '/admin/customers', '/admin/orders', '/admin/product/new', '/admin/category/new']
         for path in paths:
             check(guest.request(path)[0] == 303, 'Guest entered management: ' + path)
             check(buyer.request(path)[0] == 403, 'Customer entered management: ' + path)
@@ -85,7 +99,7 @@ def run_admin_smoke(sql):
         db("UPDATE users SET role='ADMIN' WHERE id=" + str(admin_id))
         for path in paths:
             check(admin.request(path)[0] == 200, 'Admin management page failed: ' + path)
-        check('Delivered order value (USD)' in admin.request('/admin')[2], 'Dashboard metric missing')
+        check('Delivered order value (BDT)' in admin.request('/admin')[2], 'Dashboard metric missing')
         inputs, _ = form('/category/new')
         check(admin.request('/admin/category/create', {'name': 'Missing CSRF', 'slug': marker})[0] == 403, 'Admin write accepted missing CSRF')
         _, invalid = action('/category/create', {'name': 'Category <script>alert(1)</script>', 'slug': 'bad slug'}, 400)
@@ -144,22 +158,59 @@ def run_admin_smoke(sql):
         check('Buyer &lt;script&gt;' in customer_body and '<script>alert(1)</script>' not in customer_body and '$2a$12$' not in customer_body, 'Customer management leaked unsafe data')
         check('No customers match' in admin.request('/admin/customers?q=' + urllib.parse.quote("' OR 1=1 --"))[2], 'Customer search did not bind SQL')
         before_sale = version(product_id)
-        delivered_order = buy(buyer, product_id, 2)
+        action('/coupons/create', {'code': marker, 'percent': 101}, 400)
+        action('/coupons/create', {'code': marker, 'percent': 10})
+        action('/coupons/create', {'code': marker.upper(), 'percent': 50}, 409)
+        check(marker.upper() in admin.request('/admin/coupons')[2], 'Coupon list missing code')
+        delivered_order = buy(buyer, product_id, 2, coupon=True)
+        action('/coupons/active', {'code': marker, 'active': '0'})
+        receipt = buyer.request('/order?id=' + str(delivered_order))[2]
+        check(marker.upper() in receipt and '৳1.25' in receipt and '৳11.25' in receipt, 'Receipt lost discount')
         check(stock(product_id) == 6, 'Checkout did not update managed inventory')
         action('/inventory/adjust', {'id': product_id, 'version': before_sale, 'delta': 100}, 409)
         check(stock(product_id) == 6, 'Stale inventory form overwrote a sale')
-        check(admin.request('/admin/order?id=' + str(delivered_order))[0] == 200, 'Admin order detail failed')
+        status, _, details = admin.request('/admin/order?id=' + str(delivered_order))
+        check(marker.upper() in details and '৳11.25' in details, 'Admin order missing coupon')
+        check(status == 200 and 'bKash' in details, 'Admin order detail missing payment method')
+        check('bKash' in admin.request('/admin/orders')[2], 'Admin order list missing payment method')
         action('/order/status', {'id': delivered_order, 'expectedStatus': 'PENDING', 'status': 'SHIPPED'}, 409)
         action('/order/status', {'id': delivered_order, 'expectedStatus': 'PENDING', 'status': 'PROCESSING'})
         action('/order/status', {'id': delivered_order, 'expectedStatus': 'PENDING', 'status': 'CANCELLED'}, 409)
         action('/order/status', {'id': delivered_order, 'expectedStatus': 'PROCESSING', 'status': 'SHIPPED'})
         check('Shipped' in buyer.request('/order?id=' + str(delivered_order))[2], 'Customer did not see order status')
+        detail = '/product?id=' + str(product_id)
+        review = {'rating': '4', 'body': 'Good <script>review</script>', 'csrfToken': token(buyer.request(detail)[2])}
+        check(buyer.request(detail, review)[0] == 403, 'Shipped purchase allowed a review before delivery')
         action('/order/status', {'id': delivered_order, 'expectedStatus': 'SHIPPED', 'status': 'DELIVERED'})
+        check(detail + '#reviews' in buyer.request('/order?id=' + str(delivered_order))[2], 'Delivered receipt lacks review link')
+        check('Write a review' in buyer.request(detail)[2], 'Missing buyer review form')
+        check(buyer.request('/product?id=1', review)[0] == 403, 'Delivery allowed a review of a different product')
+        check(buyer.request(detail, dict(review, csrfToken=''))[0] == 403, 'Review accepted without CSRF')
+        for invalid in [dict(rating='6'), dict(rating='bad'), dict(body='   '), dict(body='x' * 1001)]:
+            check(buyer.request(detail, {**review, **invalid})[0] == 400, 'Invalid review accepted')
+        guest_token = token(guest.request('/login')[2])
+        check(guest.request(detail, dict(review, csrfToken=guest_token))[1].get('Location') == '/shopsphere/login', 'Guest submitted a review')
+        check(buyer.request(detail, review)[1].get('Location') == '/shopsphere' + detail + '#reviews', 'Review did not redirect to product')
+        public = guest.request(detail)[2]
+        check('Good &lt;script&gt;review&lt;/script&gt;' in public and '4 out of 5 stars' in public and '★★★★☆' in public and buyer_email not in public and 'Write a review' not in public, 'Guest review display failed')
+        check(buyer.request(detail, dict(review, rating='5', body='Updated review'))[0] == 303, 'Review edit failed')
+        public = guest.request(detail)[2]
+        check('Updated review' in public and '5 out of 5 stars' in public and '1 review<' in public and 'Good &lt;' not in public, 'Editing duplicated review or left stale rating')
+        check('Updated review' not in guest.request('/product?id=1')[2], 'Review appeared on another product')
         action('/order/status', {'id': delivered_order, 'expectedStatus': 'DELIVERED', 'status': 'CANCELLED'}, 409)
-        check(stock(product_id) == 6 and '$12.50' in admin.request('/admin')[2], 'Delivered status or dashboard value failed')
+        check(stock(product_id) == 6 and '৳11.25' in admin.request('/admin')[2], 'Delivered status or dashboard value failed')
+        db("UPDATE orders SET currency='USD' WHERE id=" + str(delivered_order))
+        dashboard = admin.request('/admin')[2]
+        check('৳1,372.50' in dashboard.split('Delivered order value (BDT)')[1].split('</strong>')[0], 'Dashboard omitted converted orders')
+        check('৳1,372.50' in admin.request('/admin/orders')[2], 'Admin history did not convert USD')
+        for client, path in [(admin, '/admin/order'), (buyer, '/order')]:
+            details = client.request(path + '?id=' + str(delivered_order))[2]
+            check(all(amount in details for amount in ['৳762.50', '৳1,525.00', '৳152.50', '৳1,372.50']), 'Old coupon order did not convert in ' + path)
         cancelled_order = buy(buyer, product_id, 1)
         check(stock(product_id) == 5, 'Second checkout failed')
         action('/product/archive', {'id': product_id, 'version': version(product_id)})
+        check(buyer.request(detail, review)[0] == 404, 'Archived product accepted review')
+        check(detail + '#reviews' not in buyer.request('/order?id=' + str(delivered_order))[2], 'Archived product linked on receipt')
         action('/order/status', {'id': cancelled_order, 'expectedStatus': 'PENDING', 'status': 'CANCELLED'})
         cancelled_version = version(product_id)
         check(stock(product_id) == 6, 'Cancellation did not restore archived stock')
@@ -199,6 +250,7 @@ def run_admin_smoke(sql):
         print(f'PASS: {checks} administrator HTTP checks', flush=True)
         return checks
     finally:
+        db("DELETE FROM coupons WHERE code='" + marker.upper() + "'")
         for email in emails:
             where = "(SELECT id FROM users WHERE email='" + email + "')"
             db('DELETE FROM order_items WHERE order_id IN (SELECT id FROM orders WHERE user_id IN ' + where + ')')

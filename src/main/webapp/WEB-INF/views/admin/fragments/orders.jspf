@@ -5,7 +5,7 @@
       <td data-label="Order">#${row.order.id}<small><c:out value="${row.order.placedAt}"/></small></td>
       <td data-label="Customer"><c:out value="${row.customerName}"/><small><c:out value="${row.customerEmail}"/></small></td>
       <td data-label="Status"><span class="order-status" data-status="${row.order.status}"><c:out value="${row.order.statusLabel}"/></span></td>
-      <td data-label="Total"><fmt:formatNumber value="${row.order.total}" type="currency" currencyCode="${row.order.currency}"/></td>
+      <td data-label="Total"><shop:money value="${row.order.total}" currency="${row.order.currency}"/><small>${row.order.paymentMethodLabel}</small></td>
       <td data-label="Action"><a class="nav-link" href="${pageContext.request.contextPath}/admin/order?id=${row.order.id}">Manage &rarr;</a></td>
     </tr></c:forEach>
     <c:if test="${empty rows}"><tr><td colspan="5" class="admin-empty">${adminSection == 'dashboard' ? 'New orders will appear here.' : 'No orders match this view.'}</td></tr></c:if>

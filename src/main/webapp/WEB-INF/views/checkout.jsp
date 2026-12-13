@@ -5,8 +5,8 @@
 <%@ include file="fragments/header.jspf" %>
 <main id="main-content" class="checkout-page">
   <a class="nav-link" href="${pageContext.request.contextPath}/cart">&larr; Back to your cart</a>
-  <p class="eyebrow">THE FINAL DETAILS</p><h1>Make it yours.</h1>
-  <p class="intro">Review your items and tell us where your order should go.</p>
+  <h1>Checkout</h1>
+  <p class="intro">Review your items, enter your shipping address and choose how to pay.</p>
   <c:if test="${not empty checkoutError}"><p class="notice error" role="alert"><c:out value="${checkoutError}"/></p></c:if>
   <c:forEach var="notice" items="${checkoutNotices}"><p class="notice warning" role="status"><c:out value="${notice}"/></p></c:forEach>
   <c:choose><c:when test="${not empty review}">
@@ -14,7 +14,7 @@
     <input type="hidden" name="csrfToken" value="<c:out value='${csrfToken}'/>">
     <input type="hidden" name="checkoutToken" value="<c:out value='${review.token}'/>">
     <section class="shipping-card" aria-labelledby="shipping-title">
-      <p class="eyebrow">01 / DELIVERY DETAILS</p><h2 id="shipping-title">Shipping address</h2>
+      <h2 id="shipping-title">Shipping address</h2>
       <div class="shipping-fields">
         <label class="full-width" for="recipient">Recipient name<input id="recipient" name="recipient" maxlength="100" autocomplete="shipping name" required value="<c:out value='${shipping.recipient}'/>"></label>
         <label class="full-width" for="phone">Phone number<input id="phone" name="phone" type="tel" maxlength="30" autocomplete="shipping tel" placeholder="+1 555 010 1234" required value="<c:out value='${shipping.phone}'/>"></label>
@@ -28,13 +28,47 @@
       <label class="checkbox-label" for="saveAddress"><input id="saveAddress" name="saveAddress" type="checkbox" value="1" ${saveAddress ? 'checked' : ''}> Save this address for my next order</label>
     </section>
     <aside class="checkout-summary" aria-labelledby="review-title">
-      <p class="eyebrow">02 / YOUR GOOD FINDS</p><h2 id="review-title">Order review</h2>
-      <c:forEach var="item" items="${review.items}"><div class="review-item"><div><strong><c:out value="${item.productName}"/></strong><p>${item.quantity} &times; $<fmt:formatNumber value="${item.unitPrice}" minFractionDigits="2" maxFractionDigits="2"/></p></div><span>$<fmt:formatNumber value="${item.lineTotal}" minFractionDigits="2" maxFractionDigits="2"/></span></div></c:forEach>
-      <div class="summary-line"><span>Items</span><span>${review.totalQuantity}</span></div>
-      <div class="summary-line summary-total"><span>Order total</span><strong id="checkout-total">$<fmt:formatNumber value="${review.subtotal}" minFractionDigits="2" maxFractionDigits="2"/></strong></div>
-      <p class="cart-checkout-note">Total includes items only. No shipping or tax charges are applied. This checkout records an order without collecting online payment.</p>
+      <h2 id="review-title">Order review</h2>
+      <c:forEach var="item" items="${review.items}"><div class="review-item"><div><strong><c:out value="${item.productName}"/></strong><p>${item.quantity} &times; <shop:money value="${item.unitPrice}"/></p></div><span><shop:money value="${item.lineTotal}"/></span></div></c:forEach>
+      <div class="summary-line"><span>Subtotal (${review.totalQuantity} ${review.totalQuantity == 1 ? 'item' : 'items'})</span><span><shop:money value="${review.subtotal}"/></span></div>
+      <div id="coupon">
+        <c:choose>
+          <c:when test="${not empty review.coupon}">
+            <input type="hidden" name="appliedCoupon" value="${review.coupon.code}">
+            <div class="coupon-row"><strong>${review.coupon.code}</strong>
+              <button type="submit" class="text-button" name="couponAction" value="remove" formnovalidate formaction="${pageContext.request.contextPath}/checkout#coupon">Remove</button>
+            </div>
+            <div class="coupon-row savings"><span>Discount (${review.coupon.percentOff}%)</span><strong>&minus;<shop:money value="${review.discount}"/></strong></div>
+          </c:when>
+          <c:when test="${canPlaceOrder}">
+            <label for="couponCode">Discount code</label>
+            <div class="coupon-row">
+              <input id="couponCode" name="couponCode" maxlength="32" autocomplete="off" placeholder="Enter code" value="<c:out value='${param.couponCode}'/>">
+              <button class="secondary" type="submit" name="couponAction" value="apply" formnovalidate formaction="${pageContext.request.contextPath}/checkout#coupon">Apply</button>
+            </div>
+          </c:when>
+        </c:choose>
+        <c:if test="${not empty couponNotice}"><p class="field-help" role="status">${couponNotice}</p></c:if>
+        <c:if test="${not empty couponError}"><p class="notice error" role="alert"><c:out value="${couponError}"/></p></c:if>
+      </div>
+      <div class="summary-line summary-total"><span>Order total</span><strong id="checkout-total"><shop:money value="${review.total}"/></strong></div>
+      <c:choose><c:when test="${review.total == 0}">
+        <input type="hidden" name="paymentMethod" value="${paymentCode}">
+        <p>No payment is due.</p>
+      </c:when><c:otherwise>
+      <fieldset class="payment-methods" aria-describedby="payment-help">
+        <legend>Payment method</legend>
+        <c:forEach var="method" items="${paymentMethods}">
+          <label>
+            <input type="radio" name="paymentMethod" value="${method.code}" ${paymentCode == method.code ? 'checked' : ''} required>
+            <strong>${method.label}</strong>
+          </label>
+        </c:forEach>
+      </fieldset>
+      <p class="cart-checkout-note" id="payment-help">Pay in cash at delivery or arrange a bKash or Nagad transfer with the store after placing your order. No payment is taken here.</p>
+      </c:otherwise></c:choose>
       <c:choose><c:when test="${canPlaceOrder}"><button class="place-order" type="submit">Place order &rarr;</button></c:when><c:otherwise><a class="button" href="${pageContext.request.contextPath}/checkout">Review latest cart &rarr;</a></c:otherwise></c:choose>
-      <p class="checkout-footnote">All prices in USD. Availability is checked again when you place your order.</p>
+      <p class="checkout-footnote">Prices are in Bangladeshi taka (BDT). No shipping or tax charges apply.</p>
     </aside>
   </form>
   </c:when><c:otherwise><section class="empty-state"><h2>Let&rsquo;s review your cart again.</h2><p>Your cart is still available in this session.</p><a class="button" href="${pageContext.request.contextPath}/checkout">Return to checkout</a></section></c:otherwise></c:choose>

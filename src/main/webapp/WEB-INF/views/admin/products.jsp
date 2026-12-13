@@ -13,7 +13,7 @@
     <c:forEach var="product" items="${rows}"><tr>
       <td data-label="Product"><%@ include file="fragments/thumbnail.jspf" %><strong><c:out value="${product.name}"/></strong><small>#${product.id}</small></td>
       <td data-label="Category"><c:out value="${product.categoryName}"/></td>
-      <td data-label="Price">$<fmt:formatNumber value="${product.price}" minFractionDigits="2" maxFractionDigits="2"/></td>
+      <td data-label="Price"><shop:money value="${product.price}"/></td>
       <td data-label="Stock"><span class="${product.stock <= 5 ? 'sold-out' : 'stock'}">${product.stock}</span></td>
       <td data-label="Visibility"><span class="${product.active ? 'stock' : 'sold-out'}">${product.active ? 'Active' : 'Archived'}</span></td>
       <td data-label="Actions"><div class="admin-row-actions"><a class="nav-link" href="${pageContext.request.contextPath}/admin/product/edit?id=${product.id}">Edit</a><c:if test="${product.active}"><form method="post" action="${pageContext.request.contextPath}/admin/product/archive">

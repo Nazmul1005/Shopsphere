@@ -6,7 +6,13 @@ import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 
 public record Order(long id, long userId, String status, String currency,
-                    BigDecimal total, LocalDateTime createdAt) {
+                    BigDecimal total, LocalDateTime createdAt, PaymentMethod paymentMethod,
+                    String couponCode, BigDecimal discount) {
+    public String getCouponCode() { return couponCode; }
+    public BigDecimal getDiscount() { return discount; }
+    public BigDecimal getSubtotal() { return total.add(discount); }
+    public PaymentMethod getPaymentMethod() { return paymentMethod; }
+    public String getPaymentMethodLabel() { return total.signum() == 0 ? "No payment due" : paymentMethod == null ? "Not recorded" : paymentMethod.getLabel(); }
     public long getId() { return id; }
     public long getUserId() { return userId; }
     public String getStatus() { return status; }

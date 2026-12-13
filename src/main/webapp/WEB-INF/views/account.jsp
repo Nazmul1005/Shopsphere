@@ -25,7 +25,7 @@
             <a class="recent-order" href="${pageContext.request.contextPath}/order?id=${order.id}">
               <span>Order #${order.id}<small><c:out value="${order.placedAt}"/></small></span>
               <span class="order-status"><c:out value="${order.statusLabel}"/></span>
-              <strong><fmt:formatNumber value="${order.total}" type="currency" currencyCode="${order.currency}"/></strong>
+              <strong><shop:money value="${order.total}" currency="${order.currency}"/></strong>
             </a>
           </c:forEach>
         </c:otherwise>

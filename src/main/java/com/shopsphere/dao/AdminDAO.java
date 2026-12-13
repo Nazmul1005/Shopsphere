@@ -70,9 +70,9 @@ public class AdminDAO {
         long count;
         try(var s=c.prepareStatement("SELECT COUNT(*)"+where)) {bindOrders(s,query,status,customerId);try(var r=s.executeQuery()){r.next();count=r.getLong(1);}}
         int pages=(int)Math.max(1,(count+limit-1)/limit),page=Math.min(requestedPage,pages);
-        try(var s=c.prepareStatement("SELECT o.id,o.user_id,o.status,o.currency,o.total,o.created_at,u.name,u.email"+where+" ORDER BY o.id DESC LIMIT ? OFFSET ?")) {
+        try(var s=c.prepareStatement("SELECT o.id,o.user_id,o.status,o.currency,o.total,o.created_at,o.payment_method,o.coupon_code,o.discount,u.name,u.email"+where+" ORDER BY o.id DESC LIMIT ? OFFSET ?")) {
             int index=bindOrders(s,query,status,customerId);s.setInt(index++,limit);s.setInt(index,(page-1)*limit);
-            try(var r=s.executeQuery()) {var items=new ArrayList<ManagedOrder>();while(r.next())items.add(new ManagedOrder(new Order(r.getLong("id"),r.getLong("user_id"),r.getString("status"),r.getString("currency"),r.getBigDecimal("total"),r.getTimestamp("created_at").toLocalDateTime()),r.getString("name"),r.getString("email")));return new AdminPage<>(items,count,page,pages);}
+            try(var r=s.executeQuery()) {var items=new ArrayList<ManagedOrder>();while(r.next())items.add(new ManagedOrder(OrderDAO.map(r),r.getString("name"),r.getString("email")));return new AdminPage<>(items,count,page,pages);}
         }
     }
     private int bindOrders(PreparedStatement s,String query,String status,Long customerId) throws SQLException {
@@ -83,23 +83,23 @@ public class AdminDAO {
         return index;
     }
     public Optional<Order> lockOrder(Connection c,long id) throws SQLException {
-        try(var s=c.prepareStatement("SELECT id,user_id,status,currency,total,created_at FROM orders WHERE id=? FOR UPDATE")) {
-            s.setLong(1,id);try(var r=s.executeQuery()){return r.next()?Optional.of(new Order(r.getLong("id"),r.getLong("user_id"),r.getString("status"),r.getString("currency"),r.getBigDecimal("total"),r.getTimestamp("created_at").toLocalDateTime())):Optional.empty();}
+        try(var s=c.prepareStatement("SELECT id,user_id,status,currency,total,created_at,payment_method,coupon_code,discount FROM orders WHERE id=? FOR UPDATE")) {
+            s.setLong(1,id);try(var r=s.executeQuery()){return r.next()?Optional.of(OrderDAO.map(r)):Optional.empty();}
         }
     }
     public OrderDetails orderDetails(Connection c,long id) throws SQLException {
         try(var s=c.prepareStatement("SELECT * FROM orders WHERE id=?")) {
             s.setLong(1,id);try(var r=s.executeQuery()) {
                 if(!r.next())return null;
-                var order=new Order(r.getLong("id"),r.getLong("user_id"),r.getString("status"),r.getString("currency"),r.getBigDecimal("total"),r.getTimestamp("created_at").toLocalDateTime());
+                var order=OrderDAO.map(r);
                 var shipping=new ShippingDetails(r.getString("shipping_recipient"),r.getString("shipping_phone"),r.getString("shipping_line1"),r.getString("shipping_line2"),r.getString("shipping_city"),r.getString("shipping_region"),r.getString("shipping_postal_code"),r.getString("shipping_country_code"));
                 return new OrderDetails(order,shipping,orderItems(c,id));
             }
         }
     }
     public List<OrderItem> orderItems(Connection c,long id) throws SQLException {
-        try(var s=c.prepareStatement("SELECT * FROM order_items WHERE order_id=? ORDER BY product_id")) {
-            s.setLong(1,id);try(var r=s.executeQuery()){var items=new ArrayList<OrderItem>();while(r.next())items.add(new OrderItem(r.getLong("id"),id,r.getLong("product_id"),r.getString("product_name"),r.getBigDecimal("unit_price"),r.getInt("quantity")));return List.copyOf(items);}
+        try(var s=c.prepareStatement("SELECT oi.*,p.active FROM order_items oi JOIN products p ON p.id=oi.product_id WHERE oi.order_id=? ORDER BY oi.product_id")) {
+            s.setLong(1,id);try(var r=s.executeQuery()){var items=new ArrayList<OrderItem>();while(r.next())items.add(new OrderItem(r.getLong("id"),id,r.getLong("product_id"),r.getString("product_name"),r.getBigDecimal("unit_price"),r.getInt("quantity"),r.getBoolean("active")));return List.copyOf(items);}
         }
     }
     public AdminDashboard dashboard(Connection c) throws SQLException {
@@ -114,14 +114,16 @@ public class AdminDAO {
                 (SELECT COUNT(*) FROM products WHERE active=TRUE) AS active_products,
                 (SELECT COUNT(*) FROM products WHERE active=TRUE AND stock<=5) AS low_stock,
                 (SELECT COUNT(*) FROM products WHERE active=TRUE AND stock=0) AS sold_out,
-                COALESCE(SUM(CASE WHEN status='DELIVERED' AND currency='USD' THEN total END),0.00) AS delivered_value
+                COALESCE(SUM(CASE WHEN status='DELIVERED' AND currency='BDT' THEN total END),0.00) AS delivered_value,
+                COALESCE(SUM(CASE WHEN status='DELIVERED' AND currency='USD' THEN total END),0.00) AS delivered_usd
             FROM orders
             """;
         try (var s=c.prepareStatement(sql); var r=s.executeQuery()) {
             r.next();
             return new AdminDashboard(r.getLong("total_orders"),r.getLong("pending"),r.getLong("processing"),
                 r.getLong("shipped"),r.getLong("delivered"),r.getLong("cancelled"),r.getLong("customers"),
-                r.getLong("active_products"),r.getLong("low_stock"),r.getLong("sold_out"),r.getBigDecimal("delivered_value"));
+                r.getLong("active_products"),r.getLong("low_stock"),r.getLong("sold_out"),
+                r.getBigDecimal("delivered_value").add(Taka.fromUsd(r.getBigDecimal("delivered_usd"))));
         }
     }
     public int update(Connection c,String sql,Object...values) throws SQLException {

@@ -10,7 +10,9 @@ import java.util.List;
 import java.util.Optional;
 
 public class ProductDAO {
-    private static final String SELECT = "SELECT p.id,p.category_id,c.name AS category_name,p.name,p.description,p.photo_key,p.price,p.stock FROM products p JOIN categories c ON c.id=p.category_id";
+    private static final String SELECT = "SELECT p.id,p.category_id,c.name AS category_name,p.name,p.description,p.photo_key,p.price,p.stock, "
+        + "(SELECT COUNT(*) FROM product_reviews r WHERE r.product_id=p.id) AS review_count, "
+        + "(SELECT ROUND(AVG(r.rating),1) FROM product_reviews r WHERE r.product_id=p.id) AS average_rating FROM products p JOIN categories c ON c.id=p.category_id";
     private static final String FILTER = " WHERE p.active=TRUE AND (? IS NULL OR p.category_id=?) AND (p.name LIKE ? ESCAPE '!' OR p.description LIKE ? ESCAPE '!')";
 
     public List<Product> search(String query, Long categoryId, int limit, int offset) throws SQLException {
@@ -83,6 +85,7 @@ public class ProductDAO {
 
     private Product map(ResultSet rows) throws SQLException {
         return new Product(rows.getLong("id"), rows.getLong("category_id"), rows.getString("category_name"),
-            rows.getString("name"), rows.getString("description"), rows.getString("photo_key"), rows.getBigDecimal("price"), rows.getInt("stock"));
+            rows.getString("name"), rows.getString("description"), rows.getString("photo_key"), rows.getBigDecimal("price"), rows.getInt("stock"),
+            rows.getLong("review_count"), rows.getBigDecimal("average_rating"));
     }
 }

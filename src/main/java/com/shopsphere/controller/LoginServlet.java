@@ -39,6 +39,10 @@ public class LoginServlet extends HttpServlet {
             Object next=request.getSession().getAttribute("postLoginPath");
             request.getSession().removeAttribute("postLoginPath");
             String destination = !adminLogin && ("/checkout".equals(next) || "/orders".equals(next)) ? next.toString() : panel(user.get());
+            String productId = request.getParameter("reviewProduct");
+            if (!adminLogin && productId != null && productId.matches("[1-9][0-9]{0,18}")) {
+                destination = "/product?id=" + productId + "#reviews";
+            }
             AuthView.redirect(request, response, destination);
         } catch (SQLException e) {
             AuthView.unavailable(request, response, "login", e);

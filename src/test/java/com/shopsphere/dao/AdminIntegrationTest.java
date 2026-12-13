@@ -24,7 +24,7 @@ class AdminIntegrationTest {
         }
         long product(String price,int stock) throws Exception{return product(marker+" product",price,stock);}
         long product(String name,String price,int stock) throws Exception{long id=service.createProduct(admin,new AdminService.ProductInput(Long.toString(category),name,"Description",price,Integer.toString(stock),true));products.add(id);return id;}
-        long order(long id,int quantity) throws Exception{var cart=new Cart();cart.put(id,quantity);var service=new OrderService();return service.place(customer,cart,service.review(customer,cart,null).review(),SHIPPING,false).orderId();}
+        long order(long id,int quantity) throws Exception{var cart=new Cart();cart.put(id,quantity);var service=new OrderService();return service.place(customer,cart,service.review(customer,cart,null).review(),SHIPPING,false,PaymentMethod.COD).orderId();}
         long version(long id) throws Exception{return service.productEditor(admin,id).product().version();}
         int stock(long id) throws Exception{return service.productEditor(admin,id).product().stock();}
         @Override public void close() throws Exception{
@@ -127,7 +127,7 @@ class AdminIntegrationTest {
     }
     @Test void cancellationOverflowRollsBackEarlierRestocksAndOrderStatus() throws Exception{
         try(var f=new Fixture()){
-            long first=f.product("1.00",5),second=f.product("1.00",Integer.MAX_VALUE);var cart=new Cart();cart.put(first,1);cart.put(second,1);var orders=new OrderService();long id=orders.place(f.customer,cart,orders.review(f.customer,cart,null).review(),SHIPPING,false).orderId();
+            long first=f.product("1.00",5),second=f.product("1.00",Integer.MAX_VALUE);var cart=new Cart();cart.put(first,1);cart.put(second,1);var orders=new OrderService();long id=orders.place(f.customer,cart,orders.review(f.customer,cart,null).review(),SHIPPING,false,PaymentMethod.COD).orderId();
             sql("UPDATE products SET stock=2147483647,version=version+1 WHERE id="+second);
             assertThrows(AdminService.Conflict.class,()->f.service.updateOrderStatus(f.admin,id,"PENDING","CANCELLED"));assertEquals(4,f.stock(first));assertEquals(Integer.MAX_VALUE,f.stock(second));assertEquals("PENDING",f.service.order(f.admin,id).order().status());
         }

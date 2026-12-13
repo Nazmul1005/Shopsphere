@@ -32,6 +32,7 @@ public class CheckoutServlet extends HttpServlet {
                 CheckoutSession.remember(request.getSession(),result.review());
                 var shipping=addresses.findLatestByUserId(user.id()).orElse(new ShippingDetails(user.name(),"","","","","","",""));
                 request.setAttribute("checkoutNotices",result.notices());
+                request.setAttribute("paymentCode",PaymentMethod.COD.name());
                 render(request,response,result.review(),shipping,true,200,null,true);
             }
         } catch(OrderService.CheckoutConflict e) { AuthView.redirect(request,response,"/cart"); }
@@ -45,10 +46,33 @@ public class CheckoutServlet extends HttpServlet {
         boolean save="1".equals(request.getParameter("saveAddress"));
         try {
             if(review==null || review.userId()!=user.id()) throw new OrderService.CheckoutConflict("Your checkout review expired. Review your cart and try again.");
-            var result=orders.place(user.id(),SessionCart.get(request.getSession()),review,shipping,save);
+            var payment=PaymentMethod.fromForm(request.getParameter("paymentMethod"));
+            request.setAttribute("paymentCode",payment.name());
+            String action=request.getParameter("couponAction");
+            String input=request.getParameter("couponCode");
+            String applied=review.coupon()==null ? "" : review.coupon().code();
+            if(!applied.equals(Objects.toString(request.getParameter("appliedCoupon"),""))) {
+                render(request,response,review,shipping,save,409,"Your coupon changed. Review the updated total before placing your order.",true);
+                return;
+            }
+            // Typing a code and pressing Place order must preview the discount first.
+            if(action!=null || (input!=null && !input.isBlank())) {
+                boolean remove="remove".equals(action);
+                if(action!=null && !remove && !"apply".equals(action)) throw new IllegalArgumentException("Choose a valid coupon action.");
+                review=review.withCoupon(remove ? null : orders.applyCoupon(input));
+                CheckoutSession.remember(request.getSession(),review);
+                request.setAttribute("couponNotice",remove ? "Coupon removed." : "Coupon applied. Review your new total.");
+                render(request,response,review,shipping,save,200,null,true);
+                return;
+            }
+            var result=orders.place(user.id(),SessionCart.get(request.getSession()),review,shipping,save,payment);
             placed(request,response,result.orderId());
         } catch(OrderService.CheckoutConflict e) { render(request,response,review,shipping,save,409,e.getMessage(),false); }
-        catch(IllegalArgumentException e) { render(request,response,review,shipping,save,400,e.getMessage(),true); }
+        catch(IllegalArgumentException e) {
+            boolean couponAttempt=request.getParameter("couponAction")!=null || !Objects.toString(request.getParameter("couponCode"),"").isBlank();
+            if(couponAttempt) request.setAttribute("couponError",e.getMessage());
+            render(request,response,review,shipping,save,400,couponAttempt ? null : e.getMessage(),true);
+        }
         catch(SQLException e) { unavailable(request,response,review,shipping,save,e); }
     }
     private void placed(HttpServletRequest request,HttpServletResponse response,long orderId) {
@@ -63,6 +87,7 @@ public class CheckoutServlet extends HttpServlet {
         response.setStatus(status);request.setAttribute("review",review);request.setAttribute("shipping",shipping);
         request.setAttribute("saveAddress",save);request.setAttribute("checkoutError",error);request.setAttribute("canPlaceOrder",canPlace);
         request.setAttribute("countries",COUNTRIES);
+        request.setAttribute("paymentMethods",PaymentMethod.values());
         request.getRequestDispatcher("/WEB-INF/views/checkout.jsp").forward(request,response);
     }
 }

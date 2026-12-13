@@ -1,6 +1,8 @@
 package com.shopsphere.controller;
 
 import com.shopsphere.service.ProductService;
+import com.shopsphere.model.Product;
+import com.shopsphere.model.User;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
@@ -19,8 +21,7 @@ public class ProductServlet extends HttpServlet {
             if (request.getServletPath().equals("/product")) {
                 var product = service.findById(Long.parseLong(request.getParameter("id")));
                 if (product.isEmpty()) { showError(request, response, 404, "Product not found", "This product is no longer available."); return; }
-                request.setAttribute("product", product.get());
-                request.getRequestDispatcher("/WEB-INF/views/product-details.jsp").forward(request, response);
+                showProduct(request, response, product.get());
                 return;
             }
             String category = request.getParameter("category");
@@ -40,6 +41,59 @@ public class ProductServlet extends HttpServlet {
             getServletContext().log("Catalog database operation failed", e);
             response.setHeader("Retry-After", "60");
             showError(request, response, 503, "Catalog temporarily unavailable", "Please try again shortly.");
+        }
+    }
+
+    private void showProduct(HttpServletRequest request, HttpServletResponse response, Product product)
+            throws SQLException, IOException, ServletException {
+        var viewer = (User) request.getAttribute("currentUser");
+        String page = request.getParameter("reviewPage");
+        var reviews = service.reviewsFor(product, viewer == null ? null : viewer.id(),
+            page == null ? 1 : Integer.parseInt(page));
+        request.setAttribute("product", product);
+        request.setAttribute("reviews", reviews.entries());
+        request.setAttribute("reviewPage", reviews.page());
+        request.setAttribute("reviewPages", reviews.pages());
+        request.setAttribute("canReview", reviews.editor().eligible());
+        request.setAttribute("ownReview", reviews.editor().existing().orElse(null));
+        request.getRequestDispatcher("/WEB-INF/views/product-details.jsp").forward(request, response);
+    }
+
+    @Override
+    protected void doPost(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
+        if (!request.getServletPath().equals("/product")) {
+            response.setHeader("Allow", "GET, HEAD, OPTIONS");
+            response.sendError(405);
+            return;
+        }
+        if (!(request.getAttribute("currentUser") instanceof User user)) {
+            AuthView.redirect(request, response, "/login");
+            return;
+        }
+        try {
+            long id = Long.parseLong(request.getParameter("id"));
+            var product = service.findById(id);
+            if (product.isEmpty()) {
+                showError(request, response, 404, "Product not found", "This product is no longer available.");
+                return;
+            }
+            try {
+                if (!service.saveReview(id, user.id(), request.getParameter("rating"), request.getParameter("body"))) {
+                    showError(request, response, 403, "Delivery required", "You can review this product after delivery.");
+                    return;
+                }
+            } catch (IllegalArgumentException e) {
+                response.setStatus(400);
+                request.setAttribute("reviewError", e.getMessage());
+                showProduct(request, response, product.get());
+                return;
+            }
+            AuthView.redirect(request, response, "/product?id=" + id + "#reviews");
+        } catch (IllegalArgumentException e) {
+            showError(request, response, 400, "Check your request", "Choose a valid product and review page.");
+        } catch (SQLException e) {
+            getServletContext().log("Review database operation failed", e);
+            showError(request, response, 503, "Reviews temporarily unavailable", "Please try again shortly.");
         }
     }
 

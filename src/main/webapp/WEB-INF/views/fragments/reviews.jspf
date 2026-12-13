@@ -1,0 +1,63 @@
+<%@ page pageEncoding="UTF-8" %>
+<section class="reviews" id="reviews" aria-labelledby="reviews-title">
+  <div class="reviews-summary">
+    <h2 id="reviews-title">Customer reviews</h2>
+    <c:if test="${product.reviewCount > 0}">
+      <p class="review-score"><span aria-hidden="true">★</span> ${product.averageRating} <span>out of 5</span></p>
+      <p>Based on ${product.reviewCount} ${product.reviewCount == 1 ? 'review' : 'reviews'}</p>
+    </c:if>
+    <c:choose>
+      <c:when test="${canReview}">
+        <details class="review-editor" ${empty reviewError ? '' : 'open'}>
+          <summary class="button secondary">${empty ownReview ? 'Write a review' : 'Edit your review'}</summary>
+          <form action="${pageContext.request.contextPath}/product?id=${product.id}#reviews" method="post">
+            <input type="hidden" name="csrfToken" value="<c:out value='${csrfToken}'/>">
+            <c:if test="${not empty reviewError}"><p class="notice error" role="alert"><c:out value="${reviewError}"/></p></c:if>
+            <fieldset>
+              <legend>Your rating</legend>
+              <div class="star-picker">
+                <c:forEach begin="1" end="5" var="star">
+                  <label>
+                    <input type="radio" name="rating" value="${star}" required aria-label="${star} ${star == 1 ? 'star' : 'stars'}"
+                      ${(empty reviewError ? ownReview.rating : param.rating) == star.toString() ? 'checked' : ''}>
+                    <span aria-hidden="true">★</span>
+                  </label>
+                </c:forEach>
+              </div>
+            </fieldset>
+            <label for="review-body">Your review</label>
+            <textarea id="review-body" name="body" rows="4" maxlength="1000" required aria-describedby="review-hint" placeholder="What did you like or dislike?"><c:out value="${empty reviewError ? ownReview.body : param.body}"/></textarea>
+            <p id="review-hint">Public review · Up to 1,000 characters</p>
+            <button type="submit">${empty ownReview ? 'Post review' : 'Save changes'}</button>
+          </form>
+        </details>
+      </c:when>
+      <c:when test="${empty currentUser}">
+        <a class="nav-link" href="${pageContext.request.contextPath}/login?reviewProduct=${product.id}">Sign in to review &rarr;</a>
+      </c:when>
+      <c:otherwise><p class="review-hint">You can review this product after delivery.</p></c:otherwise>
+    </c:choose>
+  </div>
+  <div class="review-list">
+    <c:if test="${empty reviews}">
+      <div class="reviews-empty"><h3>No reviews yet</h3><p>${canReview ? 'Be the first to share your experience.' : 'Reviews from verified buyers will appear here.'}</p></div>
+    </c:if>
+    <c:forEach var="entry" items="${reviews}">
+      <article class="buyer-review">
+        <div class="review-byline">
+          <h3>${entry.own ? 'Your review' : 'Verified buyer'}</h3>
+          <span>${entry.date}</span>
+        </div>
+        <div class="review-stars" role="img" aria-label="${entry.rating} out of 5 stars"><c:forEach begin="1" end="5" var="star">${star <= entry.rating ? '★' : '☆'}</c:forEach></div>
+        <p dir="auto"><c:out value="${entry.body}"/></p>
+      </article>
+    </c:forEach>
+    <c:if test="${reviewPages > 1}">
+      <nav class="pagination" aria-label="Review pages">
+        <c:if test="${reviewPage > 1}"><a class="nav-link" href="?id=${product.id}&amp;reviewPage=${reviewPage - 1}#reviews">&larr; Newer</a></c:if>
+        <span>Page ${reviewPage} of ${reviewPages}</span>
+        <c:if test="${reviewPage < reviewPages}"><a class="nav-link" href="?id=${product.id}&amp;reviewPage=${reviewPage + 1}#reviews">Older &rarr;</a></c:if>
+      </nav>
+    </c:if>
+  </div>
+</section>

@@ -1,5 +1,5 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %><%@ taglib prefix="fmt" uri="jakarta.tags.fmt" %><fmt:setLocale value="en_US"/>
-<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title><c:out value="${adminTitle}"/> | ShopSphere Admin</title><link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/style.css"><link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/admin.css"></head><body>
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title><c:out value="${adminTitle}"/> | ShopSphere Admin</title><link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/admin-base.css"><link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/admin.css"></head><body>
 <%@ include file="/WEB-INF/views/fragments/header.jspf" %>
 <main id="main-content" class="admin-shell"><%@ include file="/WEB-INF/views/admin/fragments/nav.jspf" %><div class="admin-main"><c:if test="${not empty adminMessage}"><p class="notice success" role="status"><c:out value="${adminMessage}"/></p></c:if>
